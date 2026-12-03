@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { ArrowDownUp, Copy, Pencil, Trash2 } from "@lucide/svelte";
+  import IconArrowsSort from "@tabler/icons-svelte/icons/arrows-sort";
+  import IconCopy from "@tabler/icons-svelte/icons/copy";
+  import IconPencil from "@tabler/icons-svelte/icons/pencil";
+  import IconTrash from "@tabler/icons-svelte/icons/trash";
   import type { ActivePopover } from "../../lib/types";
   import MenuItem from "../MenuItem.svelte";
 
@@ -13,12 +16,11 @@
 
 <div class="context-menu-title">
   <strong>{selectedDeviceName || "设备操作"}</strong>
-  <span>设备操作</span>
 </div>
-<MenuItem icon={Pencil} label="编辑设备信息" disabled={!hasSelectedDevice} tooltip={hasSelectedDevice ? "编辑设备信息" : "请先选择设备"} onSelect={() => openEditDeviceDialog()} />
-<MenuItem icon={Copy} label="复制设备信息" disabled={!hasSelectedDevice} tooltip={hasSelectedDevice ? "复制设备信息" : "请先选择设备"} onSelect={() => copySelectedDeviceInfo()} />
+<MenuItem icon={IconPencil} label="编辑设备信息" disabled={!hasSelectedDevice} tooltip={hasSelectedDevice ? "编辑设备信息" : "请先选择设备"} onSelect={() => openEditDeviceDialog()} />
+<MenuItem icon={IconCopy} label="复制设备信息" disabled={!hasSelectedDevice} tooltip={hasSelectedDevice ? "复制设备信息" : "请先选择设备"} onSelect={() => copySelectedDeviceInfo()} />
 <MenuItem
-  icon={Trash2}
+  icon={IconTrash}
   label="删除设备"
   danger
   disabled={!hasSelectedDevice}
@@ -26,4 +28,4 @@
   onSelect={() => requestDeleteSelectedDevice()}
 />
 <div class="menu-separator"></div>
-<MenuItem icon={ArrowDownUp} label="设备排序" closeOnSelect={false} onSelect={() => setActivePopover("device-sort")} />
+<MenuItem icon={IconArrowsSort} label="设备排序" closeOnSelect={false} onSelect={() => setActivePopover("device-sort")} />

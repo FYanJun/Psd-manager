@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { Copy, KeyRound, Pencil, Trash2 } from "@lucide/svelte";
+  import IconCopy from "@tabler/icons-svelte/icons/copy";
+  import IconKey from "@tabler/icons-svelte/icons/key";
+  import IconPencil from "@tabler/icons-svelte/icons/pencil";
+  import IconTrash from "@tabler/icons-svelte/icons/trash";
   import MenuItem from "../MenuItem.svelte";
 
   export let selectedAccountLabel: string;
@@ -12,16 +15,15 @@
 
 <div class="context-menu-title">
   <strong>{selectedAccountLabel}</strong>
-  <span>账号操作</span>
 </div>
-<MenuItem icon={KeyRound} label="更新密码" onSelect={() => openPasswordDialog()} />
+<MenuItem icon={IconKey} label="更新密码" onSelect={() => openPasswordDialog()} />
 <MenuItem
-  icon={Copy}
+  icon={IconCopy}
   label="复制账号密码"
   disabled={!selectedAccountHasPassword}
   tooltip={selectedAccountHasPassword ? "复制账号密码" : "该账号未设置密码"}
   onSelect={() => copySelectedAccountInfo()}
 />
-<MenuItem icon={Pencil} label="编辑账号" onSelect={() => openEditAccountDialog()} />
+<MenuItem icon={IconPencil} label="编辑账号" onSelect={() => openEditAccountDialog()} />
 <div class="menu-separator"></div>
-<MenuItem icon={Trash2} label="删除账号" danger onSelect={() => requestDeleteSelectedAccount()} />
+<MenuItem icon={IconTrash} label="删除账号" danger onSelect={() => requestDeleteSelectedAccount()} />

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { afterUpdate, onMount } from "svelte";
-  import { CircleCheck, Info } from "@lucide/svelte";
+  import IconCircleCheck from "@tabler/icons-svelte/icons/circle-check";
+  import IconInfoCircle from "@tabler/icons-svelte/icons/info-circle";
   import type { StatusTone, StatusOperation } from "../lib/status-presentation";
 
   export let message = "";
@@ -58,7 +59,7 @@
       on:pointerenter={() => { pointerInside = true; updatePause(); }} on:pointerleave={() => { pointerInside = false; updatePause(); }}
       on:focusin={() => { focusInside = true; updatePause(); }} on:focusout={handleFocusOut}>
       <span class="toast-icon" aria-hidden="true">
-        {#if tone === "success"}<CircleCheck size={18} />{:else}<Info size={18} />{/if}
+        {#if tone === "success"}<IconCircleCheck size={18} aria-hidden="true" />{:else}<IconInfoCircle size={18} aria-hidden="true" />{/if}
       </span>
       <span class="toast-message">{message}</span>
       {#if actionLabel}

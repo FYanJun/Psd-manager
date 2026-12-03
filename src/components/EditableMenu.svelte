@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { createFloatingPositioner } from "../lib/floating-position";
   import type { PopoverPosition } from "../lib/types";
 
@@ -10,14 +11,26 @@
     return Array.from(menuElement?.querySelectorAll<HTMLButtonElement>("button.menu-item:not(:disabled)") ?? []);
   }
 
+  async function dismissWithFocus(event: KeyboardEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    const origin = position.contextElement;
+    close();
+    await tick();
+    if (origin instanceof HTMLElement && origin.isConnected) origin.focus({ preventScroll: true });
+  }
+
+  function handleEscape(event: KeyboardEvent) {
+    if (event.key === "Escape" && !event.defaultPrevented && !event.isComposing && menuElement?.isConnected) {
+      void dismissWithFocus(event);
+    }
+  }
+
   function handleKeydown(event: KeyboardEvent) {
     const fromInput = event.target === position.contextElement;
     if (!fromInput && !(event.target instanceof Node && menuElement?.contains(event.target))) return;
-    if (event.key === "Escape" || (event.key === "Tab" && !fromInput)) {
-      event.preventDefault();
-      event.stopPropagation();
-      close();
-      if (position.contextElement instanceof HTMLElement) position.contextElement.focus({ preventScroll: true });
+    if (event.key === "Tab" && !fromInput) {
+      void dismissWithFocus(event);
       return;
     }
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key) || (fromInput && ["Home", "End"].includes(event.key))) return;
@@ -48,7 +61,7 @@
   }
 </script>
 
-<svelte:window on:keydown={handleKeydown} />
+<svelte:window on:keydown|capture={handleEscape} on:keydown={handleKeydown} />
 <div bind:this={menuElement} use:positionMenu={position} class="action-popover"
   data-modal-owner={position.contextElement?.closest("[data-modal-id]")?.getAttribute("data-modal-id")}
   role="menu" aria-label="操作菜单" tabindex="-1"

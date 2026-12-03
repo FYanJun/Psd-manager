@@ -1,22 +1,27 @@
 import * as XLSX from "xlsx";
 import { createConfigMeta, parseConfigContent } from "../config";
-import { DEFAULT_ACCOUNT_TAG } from "../constants";
-import type { ConfigData, DeviceAccount, DeviceTypeMeta, PasswordHistory, VaultItem } from "../types";
+import { DEFAULT_ACCOUNT_TAG, DEVICE_IP_ADDRESS_LABEL } from "../constants";
+import type { ConfigData, DeviceAccount, DeviceConnection, DeviceTypeMeta, VaultItem } from "../types";
 import { createBlankAccount, createBlankItem, getAccounts, iconClassForColor, syncItemWithAccounts } from "../vault";
+import { configDeviceNameKey } from "../vault-recovery";
 import { createUuid } from "../uuid";
 import { buildDeviceTypeGroups } from "./export-utils";
 import { createJsonConfigPayload } from "./structured";
 import { ConfigImportError } from "./shared";
+import { readStructuredDeviceConnections } from "./validation";
+import { CONNECTIONS_COLUMN_WIDTH, getDeviceRowHeight, NOTES_COLUMN_WIDTH, writePresentedWorkbook } from "./xlsx-presentation";
 
 const MAIN_SHEET = {
   name: "设备账号",
-  headers: ["设备类型", "设备名称", "编号", "管理地址", "设备位置", "账号", "密码"],
+  headers: ["设备类型", "设备名称", "编号", DEVICE_IP_ADDRESS_LABEL, "设备位置", "账号", "密码"],
 } as const;
-const HISTORY_SHEET = {
-  name: "密码历史",
-  headers: ["设备类型", "设备名称", "账号", "旧密码", "新密码", "修改时间", "修改原因"],
-} as const;
-
+const OPTIONAL_DEVICE_COLUMNS = [
+  { header: "序列号", field: "serialNumber" },
+  { header: "品牌型号", field: "model" },
+] as const;
+const NOTES_HEADER = "备注";
+const CONNECTIONS_HEADER = "其他连接地址";
+const MAX_CELL_TEXT_LENGTH = 32_767;
 type Row = Record<string, string>;
 type DeviceRecord = {
   deviceType: string;
@@ -24,64 +29,105 @@ type DeviceRecord = {
   assetCode: string;
   ipAddress: string;
   location: string;
+  serialNumber: string;
+  model: string;
+  notes: string;
+  connections: DeviceConnection[];
   accounts: DeviceAccount[];
   accountNames: Set<string>;
 };
 
-function relationKey(deviceType: string, deviceName: string, username = "") {
-  return [deviceType.trim(), deviceName.trim(), username.trim()].join("\u0000");
+function isAccountColumn(header: string) {
+  return header === "账号" || header === "密码";
 }
 
-function createTableSheet(headers: readonly string[], rows: readonly string[][]) {
+function createTableSheet(
+  headers: readonly string[],
+  rows: readonly (string | undefined)[][],
+  merges: XLSX.Range[],
+  rowHeights: XLSX.RowInfo[],
+) {
   const values: XLSX.CellObject[][] = [headers, ...rows].map((row) =>
-    row.map((value) => ({ t: "s", v: value })),
+    row.map((value) => value === undefined ? { t: "z", z: "General" } : { t: "s", v: value }),
   );
   const sheet = XLSX.utils.aoa_to_sheet(values);
-  sheet["!cols"] = headers.map((header) => ({ wch: Math.min(36, Math.max(14, header.length * 2 + 4)) }));
-  sheet["!autofilter"] = {
-    ref: XLSX.utils.encode_range({
-      s: { r: 0, c: 0 },
-      e: { r: Math.max(0, values.length - 1), c: headers.length - 1 },
-    }),
-  };
+  sheet["!cols"] = headers.map((header) => {
+    if (header === NOTES_HEADER) return { wch: NOTES_COLUMN_WIDTH };
+    if (header === CONNECTIONS_HEADER) return { wch: CONNECTIONS_COLUMN_WIDTH };
+    return { wch: Math.min(36, Math.max(14, header.length * 2 + 4)) };
+  });
+  sheet["!rows"] = rowHeights;
+  if (merges.length) {
+    sheet["!merges"] = merges;
+  } else {
+    sheet["!autofilter"] = {
+      ref: XLSX.utils.encode_range({
+        s: { r: 0, c: 0 },
+        e: { r: values.length - 1, c: headers.length - 1 },
+      }),
+    };
+  }
   return sheet;
 }
 
 export function createXlsxConfigPayload(items: VaultItem[], customDeviceTypes: DeviceTypeMeta[]): Uint8Array {
   const groups = buildDeviceTypeGroups({ items, customDeviceTypes, meta: createConfigMeta() });
   const devices = groups.flatMap(({ items: groupedItems }) => groupedItems);
-  const accountRows = devices.flatMap((device) => {
+  const extraColumns = OPTIONAL_DEVICE_COLUMNS.filter(({ field }) => devices.some((device) => device[field]?.trim()));
+  const mainHeaders = [
+    ...MAIN_SHEET.headers,
+    ...extraColumns.map(({ header }) => header),
+    NOTES_HEADER,
+    CONNECTIONS_HEADER,
+  ];
+  const deviceColumns = mainHeaders.flatMap((header, column) => isAccountColumn(header) ? [] : [column]);
+  const accountRows: (string | undefined)[][] = [];
+  const merges: XLSX.Range[] = [];
+  const shadedRows: boolean[] = [];
+  const rowHeights: XLSX.RowInfo[] = [{}];
+  for (const [deviceIndex, device] of devices.entries()) {
     const accounts = getAccounts(device);
-    if (accounts.length === 0) return [[device.deviceType, device.deviceName, device.assetCode, device.ipAddress, device.location, "", ""]];
-    return accounts.map((account) => [
+    const connections = device.connections?.length
+      ? JSON.stringify(device.connections.map(({ name, address }) => ({ 名称: name, 地址: address })), null, 2)
+      : "";
+    if (connections.length > MAX_CELL_TEXT_LENGTH) {
+      throw new Error(`设备“${device.deviceName}”的其他连接地址超过 Excel 单元格的 32,767 个字符上限`);
+    }
+    const deviceCells = [
       device.deviceType,
       device.deviceName,
       device.assetCode,
       device.ipAddress,
       device.location,
-      account.username,
-      account.password,
-    ]);
-  });
-  const historyRows = devices.flatMap((device) => getAccounts(device).flatMap((account) =>
-    [...account.history]
-      .sort((left, right) => left.id - right.id)
-      .map((history) => [
-        device.deviceType,
-        device.deviceName,
-        account.username,
-        history.password,
-        history.newPassword,
-        history.changedAt,
-        history.reason,
-      ]),
-  ));
-
+    ];
+    const extraCells = [
+      ...extraColumns.map(({ field }) => device[field] ?? ""),
+      device.notes,
+      connections,
+    ];
+    const firstRow = accountRows.length + 1;
+    accountRows.push([...deviceCells, accounts[0]?.username ?? "", accounts[0]?.password ?? "", ...extraCells]);
+    for (const account of accounts.slice(1)) {
+      const row = Array<string | undefined>(mainHeaders.length).fill(undefined);
+      row[deviceCells.length] = account.username;
+      row[deviceCells.length + 1] = account.password;
+      accountRows.push(row);
+    }
+    if (accounts.length > 1) {
+      for (const column of deviceColumns) {
+        merges.push({ s: { r: firstRow, c: column }, e: { r: accountRows.length, c: column } });
+      }
+    }
+    const rowCount = Math.max(1, accounts.length);
+    const height = getDeviceRowHeight(device.notes, connections, rowCount);
+    for (let row = 0; row < rowCount; row += 1) {
+      rowHeights.push({ hpt: height });
+      shadedRows.push(deviceIndex % 2 === 1);
+    }
+  }
   const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, createTableSheet(MAIN_SHEET.headers, accountRows), MAIN_SHEET.name);
-  XLSX.utils.book_append_sheet(workbook, createTableSheet(HISTORY_SHEET.headers, historyRows), HISTORY_SHEET.name);
-  const output = XLSX.write(workbook, { bookType: "xlsx", type: "array", compression: true });
-  return output instanceof Uint8Array ? output : new Uint8Array(output);
+  XLSX.utils.book_append_sheet(workbook, createTableSheet(mainHeaders, accountRows, merges, rowHeights), MAIN_SHEET.name);
+  return writePresentedWorkbook(workbook, shadedRows, [mainHeaders.indexOf(NOTES_HEADER), mainHeaders.indexOf(CONNECTIONS_HEADER)]);
 }
 
 function readCellText(sheet: XLSX.WorkSheet, row: number, column: number, label: string) {
@@ -95,29 +141,67 @@ function readCellText(sheet: XLSX.WorkSheet, row: number, column: number, label:
   return cell.v;
 }
 
-function readTable(workbook: XLSX.WorkBook, name: string, headers: readonly string[]): Row[] {
+function readAccountRows(workbook: XLSX.WorkBook): Row[] {
+  const { name } = MAIN_SHEET;
+  const requiredHeaders = [...MAIN_SHEET.headers, NOTES_HEADER, CONNECTIONS_HEADER];
+  const optionalHeaders = OPTIONAL_DEVICE_COLUMNS.map(({ header }) => header);
   const sheet = workbook.Sheets[name];
   if (!sheet || !sheet["!ref"]) throw new ConfigImportError(`Excel 文件缺少“${name}”工作表或表头`);
   const range = XLSX.utils.decode_range(sheet["!ref"]);
-  if (range.s.r !== 0 || range.s.c !== 0 || range.e.c >= headers.length || range.e.r > 100_000) {
+  if (range.s.r !== 0 || range.s.c !== 0 || range.e.c >= requiredHeaders.length + optionalHeaders.length || range.e.r > 100_000) {
     throw new ConfigImportError(`Excel 工作表“${name}”范围无效或超出支持上限`);
   }
 
   const columns = new Map<string, number>();
+  const allowedHeaders = new Set([...requiredHeaders, ...optionalHeaders]);
   for (let column = 0; column <= range.e.c; column += 1) {
     const header = readCellText(sheet, 0, column, name).trim();
     if (!header || columns.has(header)) throw new ConfigImportError(`Excel 工作表“${name}”的表头为空或重复`);
     columns.set(header, column);
   }
-  if (columns.size !== headers.length || headers.some((header) => !columns.has(header))) {
+  if ([...columns.keys()].some((header) => !allowedHeaders.has(header)) || requiredHeaders.some((header) => !columns.has(header))) {
     throw new ConfigImportError(`Excel 工作表“${name}”的表头不匹配，请勿删除或改名列`);
+  }
+  const mergedValues = new Map<number, Map<number, string>>();
+  const accountColumns = new Set([columns.get("账号"), columns.get("密码")]);
+  const merges = sheet["!merges"] ?? [];
+  for (const { s, e } of merges) {
+    if (s.r < 1 || e.r > range.e.r || s.r >= e.r || s.c !== e.c ||
+        s.c < 0 || s.c > range.e.c || accountColumns.has(s.c)) {
+      throw new ConfigImportError("Excel 只允许在设备资料列纵向合并数据单元格");
+    }
+    const covered = mergedValues.get(s.c) ?? new Map<number, string>();
+    mergedValues.set(s.c, covered);
+    const value = readCellText(sheet, s.r, s.c, name);
+    for (let row = s.r; row <= e.r; row += 1) {
+      if (covered.has(row) || (row > s.r && readCellText(sheet, row, s.c, name) !== "")) {
+        throw new ConfigImportError("Excel 合并区域重叠或覆盖了已有内容");
+      }
+      covered.set(row, value);
+    }
+  }
+
+  const readValue = (row: number, column: number) =>
+    mergedValues.get(column)?.get(row) ?? readCellText(sheet, row, column, name);
+  const typeColumn = columns.get("设备类型")!;
+  const nameColumn = columns.get("设备名称")!;
+  const deviceKeyAt = (row: number) => configDeviceNameKey(readValue(row, typeColumn), readValue(row, nameColumn));
+  for (const { s, e } of merges) {
+    const deviceKey = deviceKeyAt(s.r);
+    for (let row = s.r + 1; row <= e.r; row += 1) {
+      if (deviceKeyAt(row) !== deviceKey) {
+        throw new ConfigImportError("Excel 合并区域不能跨越不同设备");
+      }
+    }
   }
 
   const rows: Row[] = [];
   for (let row = 1; row <= range.e.r; row += 1) {
-    const values = headers.map((header) => readCellText(sheet, row, columns.get(header)!, name));
-    if (values.every((value) => value === "")) continue;
-    rows.push(Object.fromEntries(headers.map((header, index) => [header, values[index]])));
+    const cells = Array.from(columns, ([header, column]) =>
+      [header, readValue(row, column)] as const,
+    );
+    if (cells.every(([, value]) => value === "")) continue;
+    rows.push(Object.fromEntries(cells));
   }
   return rows;
 }
@@ -126,7 +210,18 @@ function deviceMeta(type: string, uuid = createUuid()): DeviceTypeMeta {
   return { uuid, label: type, iconText: Array.from(type)[0] || "设", color: "blue" };
 }
 
-function parseRows(mainRows: Row[], historyRows: Row[]): ConfigData {
+function readConnectionsCell(text: string, label: string): DeviceConnection[] {
+  if (!text.trim()) return [];
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    throw new ConfigImportError(`${label}的“${CONNECTIONS_HEADER}”必须填写有效的 JSON 数组`);
+  }
+  return readStructuredDeviceConnections(value, label) ?? [];
+}
+
+function parseRows(mainRows: Row[]): ConfigData {
   const devicesByKey = new Map<string, DeviceRecord>();
   const typesByName = new Map<string, DeviceTypeMeta>();
 
@@ -135,29 +230,44 @@ function parseRows(mainRows: Row[], historyRows: Row[]): ConfigData {
     const deviceName = row["设备名称"].trim();
     const username = row["账号"].trim();
     const password = row["密码"];
+    const serialNumber = row["序列号"] ?? "";
+    const model = row["品牌型号"] ?? "";
+    const notes = row[NOTES_HEADER];
     if (!deviceType) throw new ConfigImportError(`设备账号工作表第 ${index + 2} 行缺少设备类型`);
     if (!deviceName) throw new ConfigImportError(`设备账号工作表第 ${index + 2} 行缺少设备名称`);
+    const connections = readConnectionsCell(row[CONNECTIONS_HEADER], `设备账号工作表中的设备“${deviceName}”`);
     if (!typesByName.has(deviceType)) typesByName.set(deviceType, deviceMeta(deviceType));
 
-    const key = relationKey(deviceType, deviceName);
+    const key = configDeviceNameKey(deviceType, deviceName);
     let device = devicesByKey.get(key);
     if (!device) {
       device = {
         deviceType,
         deviceName,
         assetCode: row["编号"],
-        ipAddress: row["管理地址"],
+        ipAddress: row[DEVICE_IP_ADDRESS_LABEL],
         location: row["设备位置"],
+        serialNumber,
+        model,
+        notes,
+        connections,
         accounts: [],
         accountNames: new Set(),
       };
       devicesByKey.set(key, device);
     } else if (
       device.assetCode !== row["编号"] ||
-      device.ipAddress !== row["管理地址"] ||
-      device.location !== row["设备位置"]
+      device.ipAddress !== row[DEVICE_IP_ADDRESS_LABEL] ||
+      device.location !== row["设备位置"] ||
+      device.serialNumber !== serialNumber ||
+      device.model !== model ||
+      device.notes !== notes ||
+      device.connections.length !== connections.length ||
+      device.connections.some(({ name, address }, index) =>
+        name !== connections[index].name || address !== connections[index].address
+      )
     ) {
-      throw new ConfigImportError(`设备“${deviceName}”在重复行中的编号、管理地址或设备位置不一致`);
+      throw new ConfigImportError(`设备“${deviceName}”在重复行中的设备基本信息不一致`);
     }
 
     if (!username) {
@@ -181,43 +291,6 @@ function parseRows(mainRows: Row[], historyRows: Row[]): ConfigData {
     });
   }
 
-  const accountByRelation = new Map<string, DeviceAccount>();
-  devicesByKey.forEach((device) => {
-    device.accounts.forEach((account) => accountByRelation.set(
-      relationKey(device.deviceType, device.deviceName, account.username), account,
-    ));
-  });
-  const historyContents = new Set<string>();
-  for (const [index, row] of historyRows.entries()) {
-    const type = row["设备类型"].trim();
-    const deviceName = row["设备名称"].trim();
-    const username = row["账号"].trim();
-    if (!type || !deviceName || !username) {
-      throw new ConfigImportError(`密码历史工作表第 ${index + 2} 行缺少设备类型、设备名称或账号`);
-    }
-    const account = accountByRelation.get(relationKey(type, deviceName, username));
-    if (!account) throw new ConfigImportError(`密码历史“${deviceName} / ${username}”找不到对应账号`);
-    const history: PasswordHistory = {
-      uuid: createUuid(),
-      id: account.history.length + 1,
-      password: row["旧密码"],
-      newPassword: row["新密码"],
-      changedAt: row["修改时间"],
-      reason: row["修改原因"],
-    };
-    const fingerprint = JSON.stringify([type, deviceName, username, history.password, history.newPassword, history.changedAt, history.reason]);
-    if (historyContents.has(fingerprint)) throw new ConfigImportError(`密码历史工作表存在重复记录：“${deviceName} / ${username}”`);
-    historyContents.add(fingerprint);
-    account.history.push(history);
-  }
-
-  devicesByKey.forEach((device) => {
-    device.accounts.forEach((account) => {
-      const latest = account.history.at(-1);
-      account.passwordChangedAt = latest?.changedAt ?? "";
-    });
-  });
-
   const customDeviceTypes = Array.from(typesByName.values());
   const typesByLabel = new Map(customDeviceTypes.map((type) => [type.label, type]));
   const items: VaultItem[] = Array.from(devicesByKey.values()).map((device, index) => {
@@ -233,11 +306,14 @@ function parseRows(mainRows: Row[], historyRows: Row[]): ConfigData {
       deviceTypeUuid: type.uuid,
       assetCode: device.assetCode,
       location: device.location,
+      serialNumber: device.serialNumber,
+      model: device.model,
+      connections: device.connections,
       ipAddress: device.ipAddress,
       iconText: type.iconText,
       iconClass: iconClassForColor(type.color),
       updatedAt: "",
-      notes: "",
+      notes: device.notes,
     };
     return syncItemWithAccounts(item, device.accounts);
   });
@@ -250,14 +326,10 @@ export function parseXlsxConfigContent(data: ArrayBuffer | Uint8Array): ConfigDa
     if (bytes.byteLength === 0) throw new ConfigImportError("Excel 文件为空");
     if (bytes.byteLength > 50 * 1024 * 1024) throw new ConfigImportError("Excel 文件超过 50 MB，无法导入");
     const workbook = XLSX.read(bytes, { type: "array", cellDates: false, cellFormula: true, sheetRows: 100_002 });
-    const expectedSheets = [MAIN_SHEET.name, HISTORY_SHEET.name];
-    if (workbook.SheetNames.length !== expectedSheets.length || expectedSheets.some((name) => !workbook.Sheets[name])) {
-      throw new ConfigImportError("Excel 文件必须包含“设备账号”和“密码历史”两张工作表，且不能有额外工作表");
+    if (workbook.SheetNames.length !== 1 || workbook.SheetNames[0] !== MAIN_SHEET.name) {
+      throw new ConfigImportError("Excel 文件必须仅包含“设备账号”工作表");
     }
-    const config = parseRows(
-      readTable(workbook, MAIN_SHEET.name, MAIN_SHEET.headers),
-      readTable(workbook, HISTORY_SHEET.name, HISTORY_SHEET.headers),
-    );
+    const config = parseRows(readAccountRows(workbook));
     return parseConfigContent(JSON.stringify(createJsonConfigPayload(config)), "json");
   } catch (error) {
     if (error instanceof ConfigImportError) throw error;

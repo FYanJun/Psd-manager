@@ -1,4 +1,5 @@
 import {
+  formatDeviceIdentity,
   getBulkPasswordMatches,
   getBulkPasswordMatchKey,
   updateAccountPassword,
@@ -19,6 +20,7 @@ import { formatDateTime } from "../utils";
 import { getAccounts, syncItemWithAccounts } from "../vault";
 import {
   getAccountSelectionState,
+  resolvePasswordUpdateAccounts,
   type AccountPasswordControllerPort,
   type AccountPasswordState,
 } from "./account-password-types";
@@ -109,14 +111,19 @@ export function createPasswordController(port: AccountPasswordControllerPort) {
     port.closeGeneratorPanel(true);
   }
 
-  function openPasswordDialog() {
+  function openPasswordDialog(accountId?: number) {
     port.setActivePopover(null);
     const state = port.read();
-    if (!state.hasSelectedDevice || getAccountSelectionState(state).selectedAccountTargets.length === 0) {
+    const { selectedAccountTargets } = getAccountSelectionState(state, accountId);
+    if (!state.hasSelectedDevice || selectedAccountTargets.length === 0) {
       port.showStatus("请先选择账号", undefined, "", null, { tone: "warning", operation: "password" });
       return;
     }
-    port.write({ passwordForm: { password: "", reason: "" } });
+    port.write({ passwordForm: {
+      password: "",
+      reason: "",
+      target: { itemUuid: state.selectedItem.uuid, accountUuids: selectedAccountTargets.map(account => account.uuid) },
+    } });
     port.setActiveDialog("password");
   }
 
@@ -187,10 +194,10 @@ export function createPasswordController(port: AccountPasswordControllerPort) {
     return true;
   }
 
-  function openBulkPasswordDialog(useGenerated = false) {
+  function openBulkAccountDialog() {
     const state = port.read();
     if (!canOpenBulkPasswordDialog(state)) {
-      port.showStatus("请先新增设备类型、设备和账号后再使用批量改密", undefined, "", null, { tone: "warning", operation: "password" });
+      port.showStatus("请先新增设备类型、设备和账号，再使用账号批量管理", undefined, "", null, { tone: "warning", operation: "password" });
       return;
     }
     port.setActivePopover(null);
@@ -201,7 +208,7 @@ export function createPasswordController(port: AccountPasswordControllerPort) {
       bulkPasswordForm: {
         deviceType: state.selectedDeviceType,
         selectedKeys: [],
-        password: useGenerated ? port.getGeneratorState().generatedPassword : "",
+        password: "",
         reason: "",
       },
     });
@@ -256,10 +263,10 @@ export function createPasswordController(port: AccountPasswordControllerPort) {
 
   function savePasswordUpdate() {
     const state = port.read();
-    const { selectedAccountTargets } = getAccountSelectionState(state);
+    const selectedAccountTargets = resolvePasswordUpdateAccounts(state.selectedItem, state.passwordForm.target);
     if (!state.hasSelectedDevice || selectedAccountTargets.length === 0) {
-      port.showStatus("请先选择账号", undefined, "", null, { tone: "warning", operation: "password" });
       port.setActiveDialog(null);
+      port.showStatus("改密目标已变化，请重新选择账号", undefined, "", null, { tone: "warning", operation: "password" });
       return;
     }
     if (!validateNewPassword(state.passwordForm.password)) return;
@@ -357,6 +364,10 @@ export function createPasswordController(port: AccountPasswordControllerPort) {
     const derived = derivePasswordState(state);
     if (!validateNewPassword(state.bulkPasswordForm.password)) return null;
     if (!validatePasswordReason(state.bulkPasswordForm.reason)) return null;
+    if (derived.bulkPasswordSelectedMatches.length !== state.bulkPasswordForm.selectedKeys.length) {
+      port.showStatus("部分批量改密目标已不存在，请重新选择", undefined, "", null, { tone: "warning", operation: "password" });
+      return null;
+    }
     if (derived.bulkPasswordSelectedMatches.length === 0) {
       port.showStatus("请选择需要改密的账号", undefined, "", null, { tone: "warning", operation: "password" });
       return null;
@@ -391,6 +402,7 @@ export function createPasswordController(port: AccountPasswordControllerPort) {
         ? "确认后会批量替换当前密码，并为已有旧密码的账号写入密码历史。"
         : "确认后会批量设置当前密码，不会新增密码历史。",
       confirmLabel: "确认批量更新",
+      affectedAccounts: changedMatches.map(match => `${formatDeviceIdentity(match)} · ${match.username.trim() || "未填写用户名"}`),
       accountTargets: changedMatches.map((match) => ({
         itemUuid: match.itemUuid,
         accountUuid: match.accountUuid,
@@ -451,9 +463,7 @@ export function createPasswordController(port: AccountPasswordControllerPort) {
       port.showStatus("所选账号密码未变更", undefined, "", null, { tone: "info", operation: "password" });
       return false;
     }
-    port.write({ items: nextItems });
-    port.setActiveDialog(null);
-    port.write({ passwordVisible: false, visibleHistoryIds: [] });
+    port.write({ items: nextItems, passwordVisible: false, visibleHistoryIds: [] });
     port.showStatus(`已更新 ${changedCount} 个账号的密码`, undefined, "", null, { tone: "success", operation: "password" });
     return true;
   }
@@ -482,7 +492,7 @@ export function createPasswordController(port: AccountPasswordControllerPort) {
     openPasswordDialog,
     requestRestoreHistoryPassword,
     executeRestoreHistoryPassword,
-    openBulkPasswordDialog,
+    openBulkAccountDialog,
     canOpenBulkPasswordDialog,
     setBulkPasswordDeviceType,
     clearBulkPasswordFilters,

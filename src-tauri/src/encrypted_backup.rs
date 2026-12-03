@@ -230,7 +230,17 @@ mod tests {
 
     #[test]
     fn round_trip_preserves_complete_vault_and_optional_settings() {
-        let source_vault = vault();
+        let mut source_vault = vault();
+        let device = &mut source_vault["items"][0];
+        device["serialNumber"] = json!("fictional-serial-number");
+        device["model"] = json!("fictional brand / model");
+        device["connections"] = json!([
+            {"name":"SSH", "address":"ssh://example.invalid:22"},
+            {"name":"管理后台", "address":"https://example.invalid:8443"}
+        ]);
+        source_vault["snapshots"][0]["items"] = source_vault["items"].clone();
+        source_vault["customDeviceTypes"][0]["iconPreset"] = json!("switch-h3c");
+        source_vault["snapshots"][0]["customDeviceTypes"][0]["iconPreset"] = json!("switch-cisco");
         let source_settings = settings();
         let encoded = create_backup(
             &source_vault.to_string(),

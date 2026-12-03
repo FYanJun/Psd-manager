@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from "svelte";
   import { createUuid } from "../lib/uuid";
-  import { X } from "@lucide/svelte";
+  import IconX from "@tabler/icons-svelte/icons/x";
 
   export let value = "";
   export let placeholder = "";
@@ -78,7 +78,7 @@
   ></textarea>
   {#if hasValue}
     <button type="button" class="textarea-icon-button" {disabled} aria-label="清空输入" on:click={clearValue}>
-      <X size={15} />
+      <IconX size={15} aria-hidden="true" />
     </button>
   {/if}
   {#if visibleErrorMessage}

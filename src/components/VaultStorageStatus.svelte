@@ -1,5 +1,11 @@
 <script lang="ts">
-  import { AlertTriangle, LoaderCircle, LogOut, RefreshCw, RotateCcw } from "@lucide/svelte";
+  import { tick } from "svelte";
+  import { AlertDialog, Dialog } from "bits-ui";
+  import IconAlertTriangle from "@tabler/icons-svelte/icons/alert-triangle";
+  import IconLoader2 from "@tabler/icons-svelte/icons/loader-2";
+  import IconLogout from "@tabler/icons-svelte/icons/logout";
+  import IconRefresh from "@tabler/icons-svelte/icons/refresh";
+  import IconRestore from "@tabler/icons-svelte/icons/restore";
 
   export let state: "loading" | "load-error" | "save-error" = "loading";
   export let error = "";
@@ -11,68 +17,95 @@
   export let exiting = false;
   export let exitApplication: () => void | Promise<void> = () => {};
 
-  type CriticalStorageAction = "recover-backup";
+  let recoveryConfirmationOpen = false;
+  let retryButton: HTMLButtonElement | null = null;
+  let recoveryTrigger: HTMLButtonElement | null = null;
+  let cancelRecovery: HTMLButtonElement | null = null;
+  $: recoveryAvailable = state === "load-error" && canRecoverBackup;
+  $: if (!recoveryAvailable || exiting) recoveryConfirmationOpen = false;
+  $: if (state !== "loading") void focusErrorAction(state);
 
-  const criticalActionCopy: Record<CriticalStorageAction, { title: string; detail: string; confirmLabel: string }> = {
-    "recover-backup": {
-      title: "确认恢复安全备份？",
-      detail: "当前主资产库会被安全备份替换；请确认这是你要恢复的数据版本。",
-      confirmLabel: "确认恢复",
-    },
-  };
+  async function focusErrorAction(expected: typeof state) {
+    await tick();
+    if (state === expected && !recoveryConfirmationOpen && !exiting) {
+      (recoveryTrigger ?? retryButton)?.focus({ preventScroll: true });
+    }
+  }
 
-  let pendingCriticalAction: CriticalStorageAction | null = null;
+  function focusCancelRecovery(event: Event) {
+    if (cancelRecovery) {
+      event.preventDefault();
+      cancelRecovery.focus({ preventScroll: true });
+    }
+  }
 
-  async function confirmCriticalAction() {
-    const action = pendingCriticalAction;
-    pendingCriticalAction = null;
-    if (action === "recover-backup") await recoverBackup();
+  async function restoreRecoveryFocus(event: Event) {
+    event.preventDefault();
+    await tick();
+    if (!recoveryConfirmationOpen && recoveryAvailable && !exiting) {
+      recoveryTrigger?.focus({ preventScroll: true });
+    }
+  }
+
+  function confirmRecovery() {
+    if (!recoveryConfirmationOpen || exiting) return;
+    recoveryConfirmationOpen = false;
+    return recoverBackup();
   }
 </script>
 
-<div class="vault-storage-backdrop" role={state === "loading" ? "status" : "alert"}>
-  <section class="vault-storage-status">
-    <span class:error={state !== "loading"} class="vault-storage-icon">
-      {#if state !== "loading"}
-        <AlertTriangle size={26} />
-      {:else}
-        <span class="spin"><LoaderCircle size={26} /></span>
-      {/if}
-    </span>
-    <div>
-      <h1>{state === "load-error" ? "无法打开本地资产库" : state === "save-error" ? "无法保存本地资产库" : "正在读取本地资产库"}</h1>
-      <p>{state === "loading" ? "正在读取本地加密资产库中的设备和账号。" : error}</p>
-    </div>
-    {#if state !== "loading" && pendingCriticalAction}
-      {@const confirmation = criticalActionCopy[pendingCriticalAction]}
-      <div class="vault-storage-confirmation" role="alertdialog" aria-labelledby="vault-storage-confirm-title" aria-describedby="vault-storage-confirm-detail">
-        <strong id="vault-storage-confirm-title">{confirmation.title}</strong>
-        <p id="vault-storage-confirm-detail">{confirmation.detail}</p>
-        <div class="vault-storage-actions">
-          <button class="danger-button" disabled={exiting} on:click={() => confirmCriticalAction()}>{confirmation.confirmLabel}</button>
-          <button class="secondary-button" disabled={exiting} on:click={() => (pendingCriticalAction = null)}>取消</button>
-        </div>
-      </div>
-    {:else if state !== "loading"}
-      <div class="vault-storage-actions">
-        {#if state === "load-error" && canRecoverBackup}
-          <button class="primary-button" disabled={exiting} on:click={() => (pendingCriticalAction = "recover-backup")}><RotateCcw size={17} /><span>恢复安全备份</span></button>
+<Dialog.Root open={true}>
+  <div class="vault-storage-backdrop">
+    <Dialog.Content class="vault-storage-status" preventScroll={false}
+      escapeKeydownBehavior="ignore" interactOutsideBehavior="ignore" tabindex={-1}>
+      <span class:error={state !== "loading"} class="vault-storage-icon">
+        {#if state !== "loading"}
+          <IconAlertTriangle size={26} aria-hidden="true" />
         {:else}
-          <button class="secondary-button" disabled={exiting} on:click={() => retry()}><RefreshCw size={17} /><span>{state === "save-error" ? "重试保存" : "重新读取"}</span></button>
+          <span class="spin"><IconLoader2 size={26} aria-hidden="true" /></span>
         {/if}
-        {#if state === "load-error"}
-          <button class="secondary-button" disabled={!canExit || exiting} on:click={() => exitApplication()}><LogOut size={17} /><span>{exiting ? "正在退出…" : exitError ? "重试退出" : "退出应用"}</span></button>
-        {/if}
+      </span>
+      <div role={state === "loading" ? "status" : "alert"}>
+        <Dialog.Title level={1}>{state === "load-error" ? "无法打开本地资产库" : state === "save-error" ? "无法保存本地资产库" : "正在读取本地资产库"}</Dialog.Title>
+        {#if state !== "loading" && error}<p>{error}</p>{/if}
       </div>
-    {/if}
-    {#if state === "load-error" && !canExit}
-      <p class="vault-storage-exit-detail">退出仅适用于桌面应用中尚未加载资产且无待保存内容的读取失败；浏览器预览请关闭当前标签页。</p>
-    {/if}
-    {#if state !== "loading" && exitError}
-      <p class="vault-storage-exit-error" role="alert">{exitError}</p>
-    {/if}
-  </section>
-</div>
+      <AlertDialog.Root bind:open={recoveryConfirmationOpen}>
+        {#if state !== "loading"}
+          <div class="vault-storage-actions" hidden={recoveryConfirmationOpen}>
+            {#if recoveryAvailable}
+              <AlertDialog.Trigger bind:ref={recoveryTrigger} class="primary-button" disabled={exiting}>
+                <IconRestore size={17} aria-hidden="true" /><span>恢复安全备份</span>
+              </AlertDialog.Trigger>
+            {:else}
+              <button bind:this={retryButton} class="secondary-button" type="button" disabled={exiting} on:click={() => retry()}><IconRefresh size={17} aria-hidden="true" /><span>{state === "save-error" ? "重试保存" : "重新读取"}</span></button>
+            {/if}
+            {#if state === "load-error"}
+              <button class="secondary-button" type="button" disabled={!canExit || exiting} on:click={() => exitApplication()}><IconLogout size={17} aria-hidden="true" /><span>{exiting ? "正在退出…" : exitError ? "重试退出" : "退出应用"}</span></button>
+            {/if}
+          </div>
+        {/if}
+        <AlertDialog.Content onOpenAutoFocus={focusCancelRecovery} onCloseAutoFocus={restoreRecoveryFocus} preventScroll={false}>
+          {#snippet child({ props })}
+            <div {...props} class="vault-storage-confirmation">
+              <AlertDialog.Title level={2} class="vault-storage-confirmation-title">确认恢复安全备份？</AlertDialog.Title>
+              <AlertDialog.Description>安全备份将替换当前资产库。</AlertDialog.Description>
+              <div class="vault-storage-actions">
+                <button class="danger-button" type="button" disabled={exiting} on:click={confirmRecovery}>确认恢复</button>
+                <AlertDialog.Cancel bind:ref={cancelRecovery} class="secondary-button" disabled={exiting}>取消</AlertDialog.Cancel>
+              </div>
+            </div>
+          {/snippet}
+        </AlertDialog.Content>
+      </AlertDialog.Root>
+      {#if state === "load-error" && !canExit}
+        <p class="vault-storage-exit-detail">桌面端仅在资产未加载且无待保存内容时可退出。浏览器中请关闭此标签页。</p>
+      {/if}
+      {#if state !== "loading" && exitError}
+        <p class="vault-storage-exit-error" role="alert">{exitError}</p>
+      {/if}
+    </Dialog.Content>
+  </div>
+</Dialog.Root>
 
 <style>
   .vault-storage-backdrop {
@@ -81,11 +114,12 @@
     z-index: 200;
     display: grid;
     place-items: center;
+    pointer-events: auto;
     padding: 24px;
     background: color-mix(in srgb, var(--app-background) 96%, transparent);
   }
 
-  .vault-storage-status {
+  .vault-storage-backdrop :global(.vault-storage-status) {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
@@ -106,8 +140,10 @@
     gap: 8px;
   }
 
-  .vault-storage-actions .primary-button,
-  .vault-storage-actions .secondary-button,
+  .vault-storage-actions[hidden] { display: none; }
+
+  .vault-storage-actions :global(.primary-button),
+  .vault-storage-actions :global(.secondary-button),
   .vault-storage-actions .danger-button {
     min-height: 36px;
     padding: 0 12px;
@@ -124,11 +160,12 @@
     grid-column: 2;
   }
 
-  .vault-storage-status .vault-storage-exit-error {
+  :global(.vault-storage-status) .vault-storage-exit-error {
     color: var(--danger-panel-text);
   }
 
-  .vault-storage-confirmation > strong {
+  .vault-storage-confirmation :global(.vault-storage-confirmation-title) {
+    margin: 0;
     font-size: var(--font-size-15);
   }
 
@@ -136,12 +173,12 @@
     grid-column: auto;
   }
 
-  .vault-storage-status h1 {
+  .vault-storage-backdrop :global(.vault-storage-status h1) {
     margin: 0 0 4px;
     font-size: var(--font-size-18);
   }
 
-  .vault-storage-status p {
+  .vault-storage-backdrop :global(.vault-storage-status p) {
     margin: 0;
     color: var(--text-secondary);
     line-height: 1.5;

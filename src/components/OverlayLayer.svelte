@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BulkRecordsDialog from "./dialogs/BulkRecordsDialog.svelte";
   import BackupDialog from "./dialogs/BackupDialog.svelte";
   import { emptyBackupView, type BackupView } from "../lib/controllers/backup-controller";
   import ActionPopover from "./ActionPopover.svelte";
@@ -11,7 +12,10 @@
   import type {
     AccountForm,
     ActiveDialog,
+    BulkDeviceEditField,
     BulkPasswordForm,
+    DeviceTypeMeta,
+    VaultItem,
     ConfigTransferFormat,
     ConfigImportMode,
     DeviceForm,
@@ -25,6 +29,7 @@
     ActionPopoverModel,
     AppDialogActions,
     AppDialogView,
+    BulkAccountFields,
     PasswordGeneratorActions,
     PasswordGeneratorView,
   } from "../lib/view-models";
@@ -35,10 +40,19 @@
   export let backupActions: { close(): void; submit(password: string, confirmation?: string): Promise<void>; confirmRestore(): Promise<void> };
   export let validationFeedback: FormValidationFeedback | null = null;
   export let popover: { model: ActionPopoverModel; actions: ActionPopoverActions };
+  export let returnFocusTarget: HTMLElement | null = null;
   export let activeDialog: ActiveDialog = null;
+  export let bulkAccountFields: BulkAccountFields;
   export let typeForm: TypeForm;
-  export let passwordForm: { password: string; reason: string };
+  export let passwordForm: import("../lib/controllers/account-password-types").PasswordUpdateForm;
   export let bulkPasswordForm: BulkPasswordForm;
+  export let bulkManagement: {
+    deleteDevices(uuids: string[]): boolean;
+    items: VaultItem[];
+    deviceTypes: DeviceTypeMeta[];
+    close(): void;
+    updateDevices(uuids: string[], field: BulkDeviceEditField, value: string): boolean;
+  } | null = null;
   export let accountForm: AccountForm;
   export let deviceForm: DeviceForm;
   export let exportConfigFormat: ConfigTransferFormat = "json";
@@ -107,7 +121,16 @@
 
 <ActionPopover model={popover.model} actions={popover.actions} />
 
+{#if bulkManagement}
+  <BulkRecordsDialog
+    {...bulkManagement}
+    {returnFocusTarget}
+    canClose={!confirmation.busy}
+  />
+{/if}
+
 <AppDialog
+  {returnFocusTarget}
   bind:typeForm
   bind:passwordForm
   bind:bulkPasswordForm
@@ -119,8 +142,10 @@
   bind:bulkTypeSearch
   bind:bulkUsernameSearch
   bind:deviceTypeSearch
-  activeDialog={activeDialog === "snapshots" || activeDialog === "backup" ? null : activeDialog}
+  activeDialog={activeDialog === "snapshots" || activeDialog === "backup" || activeDialog === "bulk-management" ? null : activeDialog}
   {validationFeedback}
+  bulkConfirmationBusy={Boolean(confirmation.busy)}
+  bind:bulkAccountFields
   view={appDialogView}
   actions={appDialogActions}
   {settingsView}
@@ -153,6 +178,7 @@
 />
 
 <ConfirmationDialog
+  {returnFocusTarget}
   pendingConfirmation={confirmation.pending}
   busy={confirmation.busy}
   error={confirmation.error}

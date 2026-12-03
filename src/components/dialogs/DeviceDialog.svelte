@@ -1,7 +1,11 @@
 <script lang="ts">
+  import IconPlus from "@tabler/icons-svelte/icons/plus";
+  import IconTrash from "@tabler/icons-svelte/icons/trash";
+  import { tick } from "svelte";
   import type { FormValidationFeedback } from "../../lib/form-validation";
   import ClearableInput from "../ClearableInput.svelte";
   import ClearableTextarea from "../ClearableTextarea.svelte";
+  import DeviceTypeIcon from "../DeviceTypeIcon.svelte";
   import TypePicker from "../TypePicker.svelte";
   import {
     INPUT_LIMITS,
@@ -9,6 +13,7 @@
     sanitizeMultilineTextInput,
     sanitizeSingleLineTextInput,
   } from "../../lib/input-validation";
+  import { DEVICE_IP_ADDRESS_LABEL } from "../../lib/constants";
   import type { DeviceForm, DeviceType, DeviceTypeMeta, TypePickerScope } from "../../lib/types";
   import { typeColorClass, typeColorStyle } from "../../lib/color";
 
@@ -24,8 +29,27 @@
   export let setDeviceFormType: (deviceType: DeviceType) => void;
   export let saveDevice: () => void;
 
+  let connectionFields: HTMLElement;
+  let addConnectionButton: HTMLButtonElement;
+  let dismissedConnectionErrorRevision = 0;
   $: formFeedback = validationFeedback?.form === "device" ? validationFeedback : null;
+  $: connectionFeedback = formFeedback?.revision === dismissedConnectionErrorRevision ? null : formFeedback;
 
+  async function addConnection() {
+    const connections = deviceForm.connections ?? [];
+    if (connections.length >= INPUT_LIMITS.additionalConnections) return;
+    deviceForm.connections = [...connections, { name: "", address: "" }];
+    await tick();
+    connectionFields.querySelectorAll(".device-connection-row")[connections.length]?.querySelector("input")?.focus();
+  }
+
+  async function removeConnection(index: number) {
+    dismissedConnectionErrorRevision = formFeedback?.revision ?? 0;
+    deviceForm.connections = (deviceForm.connections ?? []).filter((_, connectionIndex) => connectionIndex !== index);
+    await tick();
+    const next = connectionFields.querySelectorAll<HTMLButtonElement>(".device-connection-remove")[index];
+    (next ?? addConnectionButton).focus();
+  }
 </script>
 
 <div class="form-grid">
@@ -44,7 +68,9 @@
     {#if deviceForm.id}
       <strong class="type-readonly-value" aria-readonly="true">
         {#if selectedDeviceFormTypeMeta}
-          <span class={`type-combo-icon ${typeColorClass(selectedDeviceFormTypeMeta.color)}`} style={typeColorStyle(selectedDeviceFormTypeMeta.color)}>{selectedDeviceFormTypeMeta.iconText}</span>
+          <span class={`type-combo-icon ${typeColorClass(selectedDeviceFormTypeMeta.color)}`} style={typeColorStyle(selectedDeviceFormTypeMeta.color)}>
+            <DeviceTypeIcon preset={selectedDeviceFormTypeMeta.iconPreset} text={selectedDeviceFormTypeMeta.iconText} />
+          </span>
         {/if}
         <span>{selectedDeviceFormTypeMeta?.label || deviceForm.deviceType || "未设置"}</span>
       </strong>
@@ -67,13 +93,13 @@
     {/if}
   </div>
   <label>
-    <span>连接地址</span>
+    <span>{DEVICE_IP_ADDRESS_LABEL}</span>
     <ClearableInput
       bind:value={deviceForm.ipAddress}
-      ariaLabel="连接地址"
+      ariaLabel={DEVICE_IP_ADDRESS_LABEL}
       errorMessage={formFeedback?.field === "ipAddress" ? formFeedback.message : ""}
       errorFocusToken={formFeedback?.revision ?? 0}
-      placeholder="例如：https://nas.local 或 ssh://server.local" maxlength={INPUT_LIMITS.connectionAddress} transformValue={sanitizeConnectionAddressInput}
+      placeholder="例如：192.168.1.10 或 2001:db8::1" maxlength={INPUT_LIMITS.connectionAddress} transformValue={sanitizeConnectionAddressInput}
     />
   </label>
   <label>
@@ -87,6 +113,26 @@
     />
   </label>
   <label>
+    <span>序列号</span>
+    <ClearableInput
+      bind:value={deviceForm.serialNumber}
+      ariaLabel="序列号"
+      errorMessage={formFeedback?.field === "serialNumber" ? formFeedback.message : ""}
+      errorFocusToken={formFeedback?.revision ?? 0}
+      maxlength={INPUT_LIMITS.serialNumber} transformValue={sanitizeSingleLineTextInput}
+    />
+  </label>
+  <label>
+    <span>品牌／型号</span>
+    <ClearableInput
+      bind:value={deviceForm.model}
+      ariaLabel="品牌／型号"
+      errorMessage={formFeedback?.field === "model" ? formFeedback.message : ""}
+      errorFocusToken={formFeedback?.revision ?? 0}
+      maxlength={INPUT_LIMITS.model} transformValue={sanitizeSingleLineTextInput}
+    />
+  </label>
+  <label>
     <span>设备位置</span>
     <ClearableInput
       bind:value={deviceForm.location}
@@ -96,6 +142,46 @@
       maxlength={INPUT_LIMITS.location} transformValue={sanitizeSingleLineTextInput}
     />
   </label>
+  <fieldset class="wide-field device-connection-fields" bind:this={connectionFields}>
+    <legend>其他连接地址</legend>
+    {#each deviceForm.connections ?? [] as connection, index}
+      <div class="device-connection-row">
+        <label>
+          <span>名称</span>
+          <ClearableInput
+            bind:value={connection.name}
+            ariaLabel={`连接名称 ${index + 1}`}
+            errorMessage={connectionFeedback?.field === `connections.${index}.name` ? connectionFeedback.message : ""}
+            errorFocusToken={connectionFeedback?.revision ?? 0}
+            maxlength={INPUT_LIMITS.connectionName} transformValue={sanitizeSingleLineTextInput}
+          />
+        </label>
+        <label>
+          <span>地址</span>
+          <ClearableInput
+            bind:value={connection.address}
+            ariaLabel={`连接地址 ${index + 1}`}
+            errorMessage={connectionFeedback?.field === `connections.${index}.address` ? connectionFeedback.message : ""}
+            errorFocusToken={connectionFeedback?.revision ?? 0}
+            maxlength={INPUT_LIMITS.connectionAddress} transformValue={sanitizeConnectionAddressInput}
+          />
+        </label>
+        <button
+          type="button" class="icon-button device-connection-remove"
+          aria-label={`移除连接地址 ${index + 1}`} data-tooltip="移除连接地址"
+          on:click={() => removeConnection(index)}
+        ><IconTrash size={18} aria-hidden="true" /></button>
+      </div>
+    {/each}
+    <button
+      type="button" class="secondary-button device-connection-add" bind:this={addConnectionButton}
+      disabled={(deviceForm.connections?.length ?? 0) >= INPUT_LIMITS.additionalConnections}
+      on:click={addConnection}
+    ><IconPlus size={18} aria-hidden="true" />添加连接地址</button>
+    {#if (deviceForm.connections?.length ?? 0) >= INPUT_LIMITS.additionalConnections}
+      <small class="quiet-text">最多添加 {INPUT_LIMITS.additionalConnections} 个其他连接地址</small>
+    {/if}
+  </fieldset>
   <label class="wide-field">
     <span>备注</span>
     <ClearableTextarea

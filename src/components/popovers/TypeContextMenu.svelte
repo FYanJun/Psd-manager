@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { Pencil, Plus, Search, Trash2 } from "@lucide/svelte";
+  import IconPencil from "@tabler/icons-svelte/icons/pencil";
+  import IconPlus from "@tabler/icons-svelte/icons/plus";
+  import IconSearch from "@tabler/icons-svelte/icons/search";
+  import IconTrash from "@tabler/icons-svelte/icons/trash";
   import type { ActivePopover, DeviceType, DeviceTypeSortMode } from "../../lib/types";
   import DeviceTypeSortMenu from "./DeviceTypeSortMenu.svelte";
   import MenuItem from "../MenuItem.svelte";
@@ -20,16 +23,15 @@
 
 <div class="context-menu-title">
   <strong>{contextDeviceType}</strong>
-  <span>设备类型</span>
 </div>
 {#if contextDeviceType !== selectedDeviceType || searchQuery.trim()}
-  <MenuItem icon={Search} label="显示此类型" onSelect={() => { selectDeviceType(contextDeviceType); setActivePopover(null); }} />
+  <MenuItem icon={IconSearch} label="显示此类型" onSelect={() => { selectDeviceType(contextDeviceType); setActivePopover(null); }} />
 {/if}
 {#if contextDeviceType !== "全部设备"}
   <div class="menu-separator"></div>
-  <MenuItem icon={Pencil} label="编辑设备类型" onSelect={() => openEditTypeDialog(contextDeviceType)} />
+  <MenuItem icon={IconPencil} label="编辑设备类型" onSelect={() => openEditTypeDialog(contextDeviceType)} />
   <MenuItem
-    icon={Trash2}
+    icon={IconTrash}
     label="删除设备类型"
     danger
     disabled={!canDeleteDeviceType(contextDeviceType)}
@@ -37,6 +39,6 @@
     onSelect={() => requestDeleteDeviceType(contextDeviceType)}
   />
 {/if}
-<MenuItem icon={Plus} label="新增设备类型" onSelect={() => openAddTypeDialog()} />
+<MenuItem icon={IconPlus} label="新增设备类型" onSelect={() => openAddTypeDialog()} />
 <div class="menu-separator"></div>
 <DeviceTypeSortMenu mode={deviceTypeSortMode} setMode={setDeviceTypeSortMode} {setActivePopover} />

@@ -104,14 +104,6 @@ body.is-resizing-pane::after {
   text-overflow: ellipsis;
 }
 
-.pane-kicker {
-  display: block;
-  margin-bottom: 2px;
-  color: var(--text-secondary);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-medium);
-}
-
 .pane-header h2 {
   margin: 0;
   color: var(--text-strong);
@@ -485,34 +477,6 @@ body.is-resizing-pane::after {
   padding: 8px 8px 24px;
 }
 
-.empty-list {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  padding: 32px 12px;
-  color: var(--muted);
-  text-align: center;
-}
-
-.empty-list > div {
-  display: grid;
-  min-width: 0;
-  gap: 8px;
-}
-
-.empty-list strong {
-  color: var(--text-strong);
-  font-size: var(--type-body);
-  font-weight: var(--weight-semibold);
-  line-height: 1.5;
-}
-
-.empty-list span {
-  font-size: var(--font-size-13);
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
-
 .item-row {
   position: relative;
   display: grid;
@@ -661,7 +625,7 @@ body.is-resizing-pane::after {
   font-size: var(--font-size-12);
 }
 
-.item-secondary > small:first-child {
+.item-reference {
   flex: 1 1 auto;
 }
 
@@ -669,7 +633,7 @@ body.is-resizing-pane::after {
   flex: 0 0 auto;
 }
 
-.item-account-count::before {
+.item-reference + .item-account-count::before {
   content: "\00b7";
   padding: 0 5px;
   color: var(--gray-400);

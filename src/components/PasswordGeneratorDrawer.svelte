@@ -3,7 +3,7 @@
 </script>
 
 <script lang="ts">
-  import { X } from "@lucide/svelte";
+  import IconX from "@tabler/icons-svelte/icons/x";
   import { Dialog } from "bits-ui";
   import { GENERATOR_MIN_RATIO, GENERATOR_MAX_RATIO } from "../lib/constants";
   import BasicRulesSection from "./password-generator/BasicRulesSection.svelte";
@@ -127,15 +127,12 @@
     on:keydown={handleWidthKeydown}
   ></div>
   <header class="drawer-header">
-    <div>
-      <span class="drawer-kicker">密码工具</span>
-      <Dialog.Title>{#snippet child({ props })}<h2 {...props}>密码生成器</h2>{/snippet}</Dialog.Title>
-    </div>
-    <div class="drawer-header-actions">
-    <button class="icon-button" data-generator-close aria-label="关闭密码生成器" on:click={() => closeGeneratorPanel(true)}>
-      <X size={21} />
+    <Dialog.Title level={2}>
+      {#snippet child({ props })}<h2 {...props}>密码生成器</h2>{/snippet}
+    </Dialog.Title>
+    <button type="button" class="icon-button" data-generator-close aria-label="关闭密码生成器" on:click={() => closeGeneratorPanel(true)}>
+      <IconX size={21} aria-hidden="true" />
     </button>
-    </div>
   </header>
 
   <GeneratorResult {generatedPassword} {generatePassword} {copyGeneratedPassword} revealResetToken={view.revealResetToken} />

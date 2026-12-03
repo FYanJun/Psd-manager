@@ -1,13 +1,17 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { Eye, EyeOff, X } from "@lucide/svelte";
+  import IconEye from "@tabler/icons-svelte/icons/eye";
+  import IconEyeOff from "@tabler/icons-svelte/icons/eye-off";
+  import IconX from "@tabler/icons-svelte/icons/x";
   import { hasValidPasswordCharacters, PASSWORD_CHARACTER_ERROR } from "../lib/input-validation";
   import { createUuid } from "../lib/uuid";
 
+  export let id: string | undefined = undefined;
   export let value: string | number = "";
   export let type: "text" | "password" | "number" | "search" = "text";
   export let placeholder = "";
   export let ariaLabel = "";
+  export let ariaDescribedBy: string | undefined = undefined;
   export let ariaKeyshortcuts = "";
   export let autocomplete = "off";
   export let disabled = false;
@@ -61,6 +65,8 @@
   $: showFixedMask = fixedPasswordMask && isPassword && !passwordVisible && hasValue;
   $: showClearButton = clearable && hasValue;
   $: passwordError = validateAccountPassword && (rejectedPasswordPaste || !hasValidPasswordCharacters(stringValue));
+  $: descriptionIds = [ariaDescribedBy, passwordError ? passwordErrorId : visibleErrorMessage ? fieldErrorId : undefined]
+    .filter(Boolean).join(" ") || undefined;
   // Native maxlength counts UTF-16 units and can truncate a valid Unicode
   // credential. Account passwords use the code-point validator instead.
   $: nativeMaxlength = validateAccountPassword ? undefined : maxlength;
@@ -70,8 +76,8 @@
     // Credential text must be validated as entered, never silently rewritten.
     if (!validateAccountPassword) nextValue = transformValue?.(nextValue) ?? nextValue;
     rejectedPasswordPaste = false;
-    if (!clearable && nextValue === "") {
-      value = fallbackValue ?? value;
+    if (!clearable && fallbackValue !== undefined && nextValue === "") {
+      value = fallbackValue;
       return;
     }
     value = nextValue;
@@ -124,6 +130,7 @@
   {/if}
   <input
     bind:this={inputRef}
+    {id}
     class={inputClass}
     class:fixed-password-mask={showFixedMask}
     type={currentType}
@@ -135,7 +142,7 @@
     aria-label={ariaLabel || undefined}
     aria-keyshortcuts={ariaKeyshortcuts || undefined}
     aria-invalid={passwordError || visibleErrorMessage ? "true" : undefined}
-    aria-describedby={passwordError ? passwordErrorId : visibleErrorMessage ? fieldErrorId : undefined}
+    aria-describedby={descriptionIds}
     {autocomplete}
     {disabled}
     {min}
@@ -156,15 +163,15 @@
     <span class="clearable-input-actions">
       {#if showClearButton}
         <button type="button" class="input-icon-button" {disabled} aria-label="清空输入" on:click={clearValue}>
-          <X size={15} />
+          <IconX size={15} aria-hidden="true" />
         </button>
       {/if}
       {#if isPassword}
         <button type="button" class="input-icon-button" {disabled} aria-label={passwordVisible ? "隐藏密码" : "显示密码"} data-tooltip={passwordVisible ? "隐藏密码" : "显示密码"} on:click={() => { if (!disabled) passwordVisible = !passwordVisible; }}>
           {#if passwordVisible}
-            <EyeOff size={15} />
+            <IconEyeOff size={15} aria-hidden="true" />
           {:else}
-            <Eye size={15} />
+            <IconEye size={15} aria-hidden="true" />
           {/if}
         </button>
       {/if}

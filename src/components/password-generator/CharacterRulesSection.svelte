@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { CaseSensitive } from "@lucide/svelte";
   import ClearableInput from "../ClearableInput.svelte";
   import { INPUT_LIMITS, sanitizeGeneratorSymbols } from "../../lib/input-validation";
   import type { PasswordGeneratorActions } from "../../lib/view-models";
@@ -14,10 +13,7 @@
 </script>
 
 <section class="drawer-section">
-  <div class="drawer-section-title">
-    <CaseSensitive size={22} />
-    <h3>使用哪些字符</h3>
-  </div>
+  <h3>字符类型</h3>
 
   <div class="switch-list">
     <label><input type="checkbox" bind:checked={useUpper} on:change={generatePassword} /> 大写字母 A-Z</label>

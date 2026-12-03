@@ -1,5 +1,5 @@
+import type { DeviceTypeIconPreset } from "./device-type-icon-presets";
 import type {
-  ActiveDialog,
   ActivePopover,
   BulkPasswordMatch,
   ConfigTransferFormat,
@@ -25,16 +25,16 @@ export type WorkspaceSidebarView = {
 };
 
 export type WorkspaceTopbarView = {
-  bulkPasswordDisabled: boolean;
+  bulkManagementOpen: boolean;
   searchQuery: string;
   searchPlaceholder: string;
 };
 
 export type WorkspaceDeviceListView = {
   filteredItems: VaultItem[];
+  typeIconPresets: ReadonlyMap<string, DeviceTypeIconPreset | undefined>;
   selectedId: number;
   searchQuery: string;
-  hasDevices: boolean;
   hasSelectedDevice: boolean;
   deviceTypeOptionsLength: number;
   listContextLabel: string;
@@ -60,7 +60,7 @@ export type WorkspaceSidebarActions = {
 
 export type WorkspaceTopbarActions = {
   updateSearchValue(value: string): void;
-  openBulkPasswordDialog(): void;
+  openBulkManagement(event: MouseEvent): void;
   openGeneratorPanel(): void;
   openSettings(): void;
 };
@@ -127,8 +127,7 @@ export type WorkspaceActions = {
 
 export type AppDialogView = {
   selectedItem: VaultItem;
-  selectedAccount: DeviceAccount;
-  selectedAccountTargets: DeviceAccount[];
+  selectedTypeIconPreset?: DeviceTypeIconPreset;
   selectedBulkTypeMeta: (DeviceTypeMeta & { count: number }) | undefined;
   selectedDeviceFormTypeMeta: DeviceTypeMeta;
   filteredBulkTypeRows: Array<DeviceTypeMeta & { count: number }>;
@@ -143,7 +142,7 @@ export type AppDialogActions = {
   closeOverlays(): void;
   saveDeviceType(): void;
   openGeneratorPanel(target?: "current-account" | "bulk-password" | null): void;
-  setActiveDialog(dialog: ActiveDialog): void;
+  selectBulkAccountOperation(operation: BulkPasswordMode): void;
   toggleTypePicker(scope: TypePickerScope): void;
   setBulkPasswordDeviceType(deviceType: "全部设备" | DeviceType): void;
   clearBulkPasswordFilters(): void;
@@ -152,6 +151,7 @@ export type AppDialogActions = {
   isBulkPasswordMatchSelected(match: BulkPasswordMatch): boolean;
   setBulkPasswordMatchesSelected(matches: BulkPasswordMatch[], selected: boolean): void;
   saveBulkPasswordUpdate(): void;
+  previewBulkAccountOperation(operation: BulkAccountOperation, tag: string): void;
   savePasswordUpdate(): void;
   saveAccount(): void;
   setDeviceFormType(deviceType: DeviceType): void;
@@ -170,7 +170,6 @@ export type BulkPasswordDialogView = {
 export type BulkPasswordDialogActions = {
   closeOverlays(): void;
   openGeneratorPanel(target?: "current-account" | "bulk-password" | null): void;
-  setActiveDialog(dialog: ActiveDialog): void;
   toggleTypePicker(scope: TypePickerScope): void;
   setBulkPasswordDeviceType(deviceType: "全部设备" | DeviceType): void;
   clearBulkPasswordFilters(): void;
@@ -179,9 +178,25 @@ export type BulkPasswordDialogActions = {
   isBulkPasswordMatchSelected(match: BulkPasswordMatch): boolean;
   setBulkPasswordMatchesSelected(matches: BulkPasswordMatch[], selected: boolean): void;
   saveBulkPasswordUpdate(): void;
+  previewBulkAccountOperation(operation: BulkAccountOperation, tag: string): void;
 };
 
+export type BulkAccountOperation = "account-tag" | "delete-accounts";
+export type BulkPasswordMode = "bulk-password" | BulkAccountOperation;
+
+export type BulkAccountFields = {
+  accountTag: string;
+  cascadeMode: "device" | "username";
+  expandedGroupKey: string;
+};
+
+export function createBulkAccountFields(): BulkAccountFields {
+  return { accountTag: "", cascadeMode: "device", expandedGroupKey: "" };
+}
+
 export type ActionPopoverModel = {
+  hasBulkDevices: boolean;
+  hasBulkAccounts: boolean;
   activePopover: ActivePopover;
   popoverPosition: PopoverPosition;
   deviceTypeSortMode: DeviceTypeSortMode;
@@ -206,6 +221,8 @@ export type ActionPopoverModel = {
 };
 
 export type ActionPopoverActions = {
+  openBulkAccountDialog(): void;
+  openBulkDevices(): void;
   setDeviceTypeSortMode(mode: DeviceTypeSortMode): void;
   setSortMode(mode: SortMode): void;
   selectDeviceType(deviceType: "全部设备" | DeviceType): void;
@@ -234,8 +251,10 @@ export type ActionPopoverActions = {
 export type DeviceDetailModel = {
   hasSelectedDevice: boolean;
   hasDevices: boolean;
+  hasDeviceTypes: boolean;
   searchQuery: string;
   selectedItem: VaultItem;
+  selectedTypeIconPreset?: DeviceTypeIconPreset;
   selectedAccounts: DeviceAccount[];
   selectedAccount: DeviceAccount;
   selectedAccountIds: number[];

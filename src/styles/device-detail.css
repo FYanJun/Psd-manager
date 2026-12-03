@@ -11,6 +11,10 @@
   background: var(--surface-elevated);
 }
 
+.detail-pane.no-device {
+  grid-template-rows: minmax(0, 1fr);
+}
+
 .detail-topline {
   display: flex;
   align-items: center;
@@ -44,30 +48,6 @@
   font-size: var(--type-section);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-title);
-}
-
-.breadcrumb {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  gap: 8px;
-  color: var(--text-strong);
-  font-size: var(--type-section);
-}
-
-.breadcrumb span {
-  white-space: nowrap;
-}
-
-.device-type-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  color: var(--gray-700);
-  background: var(--gray-200);
 }
 
 .update-password-action {
@@ -138,15 +118,6 @@
   line-height: var(--leading-title);
 }
 
-.detail-empty-state p {
-  width: 100%;
-  max-width: 360px;
-  margin: 8px 0 0;
-  color: var(--muted);
-  font-size: var(--font-size-14);
-  line-height: 1.6;
-}
-
 .empty-state-actions {
   display: flex;
   flex-wrap: wrap;
@@ -213,6 +184,12 @@
 .device-info-item > div,
 .device-info-value {
   min-width: 0;
+}
+
+.device-info-item .field-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .device-info-item p {
@@ -341,23 +318,18 @@
 }
 
 .account-heading-label h2 {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex: none;
   white-space: nowrap;
-  flex: 0 1 auto;
 }
 
 .account-selection-hint {
-  min-width: 0;
-  overflow: hidden;
+  flex: none;
   border-radius: 999px;
   padding: 4px 8px;
   background: var(--accent-subtle);
   color: var(--selection-text);
   font-size: var(--type-caption);
   font-weight: var(--weight-medium);
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -442,9 +414,6 @@
 }
 
 .account-empty-state {
-  display: grid;
-  gap: 4px;
-  min-height: 58px;
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 12px 14px;
@@ -455,11 +424,6 @@
   color: var(--text-strong);
   font-size: var(--type-control);
   font-weight: var(--weight-medium);
-}
-
-.account-empty-state span {
-  color: var(--muted);
-  font-size: var(--type-label);
 }
 
 .account-select-box {

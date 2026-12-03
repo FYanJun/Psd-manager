@@ -1,15 +1,11 @@
-import { APP_TITLE, DEFAULT_ACCOUNT_TAG } from "../constants";
+import { APP_TITLE, DEFAULT_ACCOUNT_TAG, DEVICE_IP_ADDRESS_LABEL } from "../constants";
 import type { ConfigData, DeviceAccount, PasswordHistory, VaultItem } from "../types";
 import { getAccounts, iconClassForColor } from "../vault";
 import { getErrorMessage, readString } from "../utils";
 import { buildDeviceTypeGroups } from "./export-utils";
 import { normalizeVaultIdentityData } from "./normalization";
-import { assertAllowedFields, assertStructuredConfigIdentities } from "./validation";
+import { assertAllowedFields, assertStructuredConfigIdentities, readStructuredDeviceConnections } from "./validation";
 import { ConfigImportError, stripUtf8Bom } from "./shared";
-
-function readConnectionAddress(record: Record<string, unknown>) {
-  return readString(record["连接地址"]).trim();
-}
 
 function createJsonDeviceRecord(item: VaultItem, typeIconText: string) {
   const device: Record<string, unknown> = {
@@ -44,12 +40,17 @@ function createJsonDeviceRecord(item: VaultItem, typeIconText: string) {
   const optionalFields: Array<[string, string]> = [
     ["资产编号", item.assetCode],
     ["设备位置", item.location],
-    ["连接地址", item.ipAddress],
+    ["序列号", item.serialNumber ?? ""],
+    ["品牌型号", item.model ?? ""],
+    [DEVICE_IP_ADDRESS_LABEL, item.ipAddress],
     ["设备备注", item.notes],
   ];
   optionalFields.forEach(([key, value]) => {
     if (value.trim()) device[key] = value;
   });
+  if (item.connections?.length) {
+    device["其他连接地址"] = item.connections.map(({ name, address }) => ({ 名称: name, 地址: address }));
+  }
   if (item.iconText.trim() && item.iconText.trim() !== typeIconText.trim()) {
     device["图标文字"] = item.iconText;
   }
@@ -62,6 +63,7 @@ export function createJsonConfigPayload(config: ConfigData) {
       设备类型UUID: type.uuid,
       设备类型: type.label,
       图标文字: type.iconText,
+      ...(type.iconPreset ? { 预设图标: type.iconPreset } : {}),
       颜色: type.color,
       设备: items.map((item) => createJsonDeviceRecord(item, type.iconText)),
     })),
@@ -154,18 +156,22 @@ function createImportedDeviceFromChineseRecord(
   }) : [];
   const primaryAccount = accounts[0];
   const deviceType = readString(record["设备类型"], fallbackDeviceType).trim();
+  const deviceName = readString(record["设备名称"]);
   return {
     uuid: readString(record["设备UUID"]),
     id: index + 1,
     title: primaryAccount?.title ?? readString(record["设备名称"], `设备 ${index + 1}`),
-    deviceName: readString(record["设备名称"]),
+    deviceName,
     deviceType,
     deviceTypeUuid: readString(record["设备类型UUID"], fallbackDeviceTypeUuid),
     assetCode: readString(record["资产编号"]),
     location: readString(record["设备位置"]),
+    serialNumber: readString(record["序列号"]),
+    model: readString(record["品牌型号"]),
+    connections: readStructuredDeviceConnections(record["其他连接地址"], `设备“${deviceName}”`),
     username: primaryAccount?.username ?? "",
     password: primaryAccount?.password ?? "",
-    ipAddress: readConnectionAddress(record),
+    ipAddress: readString(record[DEVICE_IP_ADDRESS_LABEL]).trim(),
     tag: deviceType || DEFAULT_ACCOUNT_TAG,
     iconText: readString(record["图标文字"], fallbackIconText).trim() || fallbackIconText,
     iconClass: fallbackIconClass,

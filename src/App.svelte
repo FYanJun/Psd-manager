@@ -6,7 +6,7 @@
   setContext(feedbackAlertKey, feedbackAlert);
   import type { FormValidationFeedback, ReportFormValidationError } from "./lib/form-validation";
   import { version as packageVersion } from "../package.json";
-  import type { SettingsView, StorageInfo } from "./lib/view-models";
+  import { createBulkAccountFields, type BulkAccountFields, type BulkAccountOperation, type BulkPasswordMode, type SettingsView, type StorageInfo } from "./lib/view-models";
   import { getVersion } from "@tauri-apps/api/app";
   import { invoke, isTauri } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
@@ -27,6 +27,7 @@
   import { createDefaultAppSettings, loadAppSettings, normalizeAppSettings, resetAppSettings, saveAppSettings } from "./lib/app-settings";
   import {
     formatDeviceInfo,
+    getBulkPasswordMatchKey,
   } from "./lib/device-commands";
   import {
     createAccountPasswordController,
@@ -40,7 +41,7 @@
   import { createRecoveryFileController } from "./lib/controllers/recovery-file-controller";
   import { createKeyboardController, type KeyboardState } from "./lib/controllers/keyboard-controller";
   import { createNavigationController, type NavigationState } from "./lib/controllers/navigation-controller";
-  import { createOverlayController, type OverlayState } from "./lib/controllers/overlay-controller";
+  import { createOverlayController, getBusinessMenuOrigin, type OverlayState } from "./lib/controllers/overlay-controller";
   import { captureEditableSelection, type EditableSelection, type EditableTarget } from "./lib/editable-context";
   import { createPasswordGeneratorController, type PasswordGeneratorState } from "./lib/controllers/password-generator-controller";
   import { createSnapshotController } from "./lib/controllers/snapshot-controller";
@@ -87,6 +88,7 @@
     createEmptyAccountForm,
     createEmptyDeviceForm,
     iconClassForType as resolveIconClassForType,
+    getAccounts,
     normalizeVaultItems,
   } from "./lib/vault";
   import { sortPasswordHistory } from "./lib/selectors/account-selectors";
@@ -130,6 +132,7 @@
   let editableSelection: EditableSelection = { start: 0, end: 0 };
   let editableContext: OverlayState["editableContext"] = null;
   let pendingConfirmation: PendingConfirmation | null = null;
+  let menuDialogOpener: HTMLElement | null = null;
   let confirmationBusy = false;
   let confirmationError = "";
   let confirmationReportedStatus = "";
@@ -145,6 +148,7 @@
   };
   $: if (formValidationFeedback && activeDialog !== formValidationFeedback.form) formValidationFeedback = null;
   $: if (!pendingConfirmation) confirmationError = "";
+  $: if (!activeDialog && !pendingConfirmation && !generatorPanelOpen) menuDialogOpener = null;
   let pendingImportedConfig: ConfigData | null = null;
   let pendingConfigFormat: ConfigTransferFormat = "json";
   let importConfigMode: ConfigImportMode = "add-missing";
@@ -153,13 +157,20 @@
   let popoverPosition: PopoverPosition = { top: 72, left: 22 };
   let deviceForm: DeviceForm = createEmptyDeviceForm();
   let accountForm: AccountForm = createEmptyAccountForm();
-  let typeForm: TypeForm = { originalUuid: null, originalLabel: null, label: "", iconText: "", color: "blue" };
-  let passwordForm = { password: "", reason: "" };
+  let typeForm: TypeForm = { originalUuid: null, originalLabel: null, label: "", color: "blue" };
+  let passwordForm: AccountPasswordState["passwordForm"] = { password: "", reason: "", target: null };
   let bulkPasswordForm: BulkPasswordForm = { deviceType: "全部设备", selectedKeys: [], password: "", reason: "" };
   let bulkUsernameSearch = "";
   let openTypePicker: TypePickerScope | null = null;
   let deviceTypeSearch = "";
   let bulkTypeSearch = "";
+  let bulkAccountFields = createBulkAccountFields();
+  const bulkAccountDrafts = new Map<BulkPasswordMode, {
+    form: BulkPasswordForm;
+    typeSearch: string;
+    usernameSearch: string;
+    fields: BulkAccountFields;
+  }>();
   let selectedAccountId = 0;
   let selectedAccountIds: number[] = [];
   let passwordVisible = false;
@@ -201,7 +212,6 @@
   });
   let canUseGeneratorForCurrentAccount = true;
   let canUseGeneratorForBulkUpdate = true;
-  let bulkPasswordDisabled = true;
   let backupView = emptyBackupView();
   let appSettings: AppSettings = createDefaultAppSettings();
   let settingsActiveSection: SettingsView["activeSection"] = "interface";
@@ -588,8 +598,6 @@
       popoverPosition,
       contextDeviceType,
       selectedDeviceType,
-      selectedAccountId,
-      selectedAccountIds,
       passwordVisible,
       visibleHistoryIds,
       openTypePicker,
@@ -603,8 +611,6 @@
       if (patch.popoverPosition) popoverPosition = patch.popoverPosition;
       if (patch.contextDeviceType) contextDeviceType = patch.contextDeviceType;
       if (patch.selectedDeviceType) selectedDeviceType = patch.selectedDeviceType;
-      if (patch.selectedAccountId !== undefined) selectedAccountId = patch.selectedAccountId;
-      if (patch.selectedAccountIds) selectedAccountIds = patch.selectedAccountIds;
       if (patch.passwordVisible !== undefined) passwordVisible = patch.passwordVisible;
       if (patch.visibleHistoryIds) visibleHistoryIds = patch.visibleHistoryIds;
       if ("openTypePicker" in patch) openTypePicker = patch.openTypePicker ?? null;
@@ -649,12 +655,17 @@
       clearSearch,
       confirmPendingAction,
       saveActiveDialog,
-      selectDevice,
+      selectDevice: (id) => {
+        selectDevice(id);
+        const row = document.querySelector<HTMLButtonElement>(`[data-device-row-id="${id}"]`);
+        row?.focus({ preventScroll: true });
+        row?.scrollIntoView({ block: "nearest" });
+      },
       focusSearch: focusSearchInput,
       openAddAccount: openAddAccountDialog,
       openAddDevice: () => openAddDeviceDialog(),
       openGenerator: () => openGeneratorPanel(),
-      openBulkPassword: () => openBulkPasswordDialog(),
+      openBulkPassword: () => document.getElementById("bulk-management-trigger")?.click(),
       openPassword: openPasswordDialog,
       openEditDevice: openEditDeviceDialog,
     },
@@ -991,8 +1002,14 @@
   }
 
   $: deviceTypeOptions = getVisibleDeviceTypeOptions(customDeviceTypes);
+  $: typeIconPresets = new Map(deviceTypeOptions.map(type => [type.uuid, type.iconPreset]));
+  $: selectedTypeIconPreset = typeIconPresets.get(selectedItem.deviceTypeUuid);
   $: deviceTypeRows = getDeviceTypeRows(deviceTypeOptions, deviceTypeSortMode, items);
   $: filteredDeviceTypeOptions = filterDeviceTypeChoices(deviceTypeOptions, deviceTypeSearch);
+  $: if (activeDialog !== "bulk-password" && activeDialog !== "account-tag"
+    && activeDialog !== "delete-accounts" && generatorTarget !== "bulk-password") {
+    clearBulkAccountDrafts();
+  }
   $: filteredBulkTypeRows = filterDeviceTypeChoices(deviceTypeRows, bulkTypeSearch);
   $: {
     deviceTypeOptions;
@@ -1017,11 +1034,6 @@
     passwordVisible;
     visibleHistoryIds;
     accountPasswordDerived = accountPasswordController.derive();
-  }
-  $: {
-    items;
-    deviceTypeOptions;
-    bulkPasswordDisabled = !accountPasswordController.canOpenBulkPasswordDialog();
   }
   $: selectedAccounts = accountPasswordDerived.selectedAccounts;
   $: selectedAccount = accountPasswordDerived.selectedAccount;
@@ -1057,9 +1069,7 @@
   }
   $: canDeleteSelectedDeviceType = selectedDeviceType !== "全部设备" && selectedTypeDeviceCount === 0;
   $: listContextLabel = selectedDeviceType;
-  $: searchPlaceholder = selectedDeviceType === "全部设备"
-    ? "搜索设备名、连接地址、资产编号或位置"
-    : `在${selectedDeviceType}中搜索设备名、连接地址、资产编号或位置`;
+  const searchPlaceholder = "搜索设备名称、地址或其他设备信息";
   $: sortedHistory = sortPasswordHistory(selectedAccount, historySortDesc);
   $: bulkPasswordAllMatches = accountPasswordDerived.bulkPasswordAllMatches;
   $: bulkPasswordSelectedMatches = accountPasswordDerived.bulkPasswordSelectedMatches;
@@ -1197,13 +1207,11 @@
     dataDialogReturnToSettings = false;
     passwordVisible = false;
     accountForm = createEmptyAccountForm();
-    passwordForm = { password: "", reason: "" };
-    bulkPasswordForm = { deviceType: "全部设备", selectedKeys: [], password: "", reason: "" };
-    bulkUsernameSearch = "";
-    bulkTypeSearch = "";
+    passwordForm = { password: "", reason: "", target: null };
+    clearBulkAccountDrafts();
     deviceTypeSearch = "";
     openTypePicker = null;
-    typeForm = { originalUuid: null, originalLabel: null, label: "", iconText: "", color: "blue" };
+    typeForm = { originalUuid: null, originalLabel: null, label: "", color: "blue" };
     deviceForm = createEmptyDeviceForm();
     vaultPasswordForm = { currentPassword: "", newPassword: "", confirmPassword: "" };
     vaultPasswordError = "";
@@ -1836,7 +1844,14 @@
   function saveActiveDialog() {
     if (activeDialog === "type") return saveDeviceType();
     if (activeDialog === "password") return savePasswordUpdate();
-    if (activeDialog === "bulk-password") return saveBulkPasswordUpdate();
+    if (activeDialog === "bulk-password" || activeDialog === "account-tag" || activeDialog === "delete-accounts") {
+      document.getElementById("bulk-password-action")?.click();
+      return;
+    }
+    if (activeDialog === "bulk-management") {
+      (document.getElementById("bulk-device-edit") as HTMLFormElement | null)?.requestSubmit();
+      return;
+    }
     if (activeDialog === "account") return saveAccount();
     if (activeDialog === "device") return saveDevice();
     if (activeDialog === "export-config") {
@@ -1912,8 +1927,57 @@
     accountPasswordController.requestRestoreHistoryPassword(history);
   }
 
-  function openBulkPasswordDialog(useGenerated = false) {
-    accountPasswordController.openBulkPasswordDialog(useGenerated);
+  function openBulkDevices() {
+    activePopover = null;
+    openTypePicker = null;
+    activeDialog = "bulk-management";
+  }
+
+  function clearBulkAccountDrafts() {
+    bulkAccountDrafts.clear();
+    bulkPasswordForm = { deviceType: "全部设备", selectedKeys: [], password: "", reason: "" };
+    bulkTypeSearch = "";
+    bulkUsernameSearch = "";
+    bulkAccountFields = createBulkAccountFields();
+  }
+
+  function selectBulkAccountOperation(operation: BulkPasswordMode) {
+    if (pendingConfirmation || activeDialog === operation) return;
+    if (activeDialog !== "bulk-password" && activeDialog !== "account-tag" && activeDialog !== "delete-accounts") return;
+    bulkAccountDrafts.set(activeDialog, {
+      form: bulkPasswordForm,
+      typeSearch: bulkTypeSearch,
+      usernameSearch: bulkUsernameSearch,
+      fields: bulkAccountFields,
+    });
+    const draft = bulkAccountDrafts.get(operation);
+    bulkAccountDrafts.delete(operation);
+    bulkPasswordForm = draft?.form ?? { deviceType: selectedDeviceType, selectedKeys: [], password: "", reason: "" };
+    bulkTypeSearch = draft?.typeSearch ?? "";
+    bulkUsernameSearch = draft?.usernameSearch ?? "";
+    bulkAccountFields = draft?.fields ?? createBulkAccountFields();
+    openTypePicker = null;
+    activeDialog = operation;
+  }
+
+  function removeDeletedBulkAccountTargets(targets: NonNullable<PendingConfirmation["accountTargets"]>) {
+    const deletedKeys = new Set(targets.map(getBulkPasswordMatchKey));
+    bulkPasswordForm = { ...bulkPasswordForm, selectedKeys: bulkPasswordForm.selectedKeys.filter(key => !deletedKeys.has(key)) };
+    for (const draft of bulkAccountDrafts.values()) {
+      draft.form = { ...draft.form, selectedKeys: draft.form.selectedKeys.filter(key => !deletedKeys.has(key)) };
+    }
+  }
+
+  function previewBulkAccountOperation(operation: BulkAccountOperation, tag: string) {
+    if (activeDialog !== operation || pendingConfirmation) return;
+    const matches = bulkPasswordSelectedMatches;
+    if (!matches.length || matches.length !== bulkPasswordForm.selectedKeys.length) {
+      showStatus("请选择仍存在的账号", undefined, "", null, { tone: "warning", operation: operation === "account-tag" ? "save" : "delete" });
+      return;
+    }
+    const targets = matches.map(({ itemUuid, accountUuid }) => ({ itemUuid, accountUuid }));
+    if (operation === "account-tag") accountPasswordController.requestBulkEditAccounts(targets, tag);
+    else accountPasswordController.requestBulkDelete(targets);
   }
 
   function setBulkPasswordDeviceType(deviceType: "全部设备" | DeviceType) {
@@ -1974,6 +2038,14 @@
       return applyImportedConfig(importedConfig, configFormat, importMode, xlsxOverwriteDeviceKeys);
     },
     "save-device": ({ confirmation }) => executeSaveDevice(confirmation),
+    "bulk-delete-devices": ({ confirmation }) => deviceController.executeBulkDelete(confirmation),
+    "bulk-delete-accounts": async ({ confirmation }) => {
+      const applied = await accountPasswordController.executeBulkDelete(confirmation);
+      if (applied && pendingConfirmation === confirmation) removeDeletedBulkAccountTargets(confirmation.accountTargets ?? []);
+      return applied;
+    },
+    "bulk-edit-accounts": ({ confirmation }) => accountPasswordController.executeBulkEditAccounts(confirmation),
+    "bulk-edit-devices": ({ confirmation }) => deviceController.executeBulkEdit(confirmation),
     "save-device-type": ({ confirmation }) => executeSaveDeviceType(confirmation),
     "restore-snapshot": ({ confirmation }) => {
       if (!confirmation.snapshotId) throw new Error("数据快照目标信息不完整，请重新选择快照");
@@ -2079,7 +2151,7 @@
     closeOverlays,
     saveDeviceType,
     openGeneratorPanel,
-    setActiveDialog: (dialog: ActiveDialog) => (activeDialog = dialog),
+    selectBulkAccountOperation,
     toggleTypePicker,
     setBulkPasswordDeviceType,
     clearBulkPasswordFilters: () => accountPasswordController.clearBulkPasswordFilters(),
@@ -2088,6 +2160,7 @@
     isBulkPasswordMatchSelected,
     setBulkPasswordMatchesSelected: (matches: BulkPasswordMatch[], selected: boolean) => accountPasswordController.setBulkPasswordMatchesSelected(matches, selected),
     saveBulkPasswordUpdate,
+    previewBulkAccountOperation,
     savePasswordUpdate,
     saveAccount,
     setDeviceFormType,
@@ -2116,24 +2189,38 @@
     reset: requestResetSettings,
   };
 
+  function withMenuDialogOpener<Args extends unknown[]>(action: (...args: Args) => void) {
+    return (...args: Args) => {
+      const origin = getBusinessMenuOrigin(popoverPosition);
+      const previousDialog = activeDialog;
+      const previousConfirmation = pendingConfirmation;
+      action(...args);
+      if ((activeDialog && activeDialog !== previousDialog) || (pendingConfirmation && pendingConfirmation !== previousConfirmation)) {
+        menuDialogOpener = origin ?? null;
+      }
+    };
+  }
+
   const actionPopoverActions = {
+    openBulkAccountDialog: withMenuDialogOpener(() => accountPasswordController.openBulkAccountDialog()),
+    openBulkDevices: withMenuDialogOpener(openBulkDevices),
     setDeviceTypeSortMode,
     setSortMode,
     selectDeviceType,
-    openEditTypeDialog,
-    requestDeleteDeviceType,
+    openEditTypeDialog: withMenuDialogOpener(openEditTypeDialog),
+    requestDeleteDeviceType: withMenuDialogOpener(requestDeleteDeviceType),
     canDeleteDeviceType,
     getDeviceTypeCount,
-    openAddTypeDialog,
+    openAddTypeDialog: withMenuDialogOpener(openAddTypeDialog),
     clearSearch,
-    openAddDeviceDialog,
-    openEditDeviceDialog,
-    requestDeleteSelectedDevice,
+    openAddDeviceDialog: withMenuDialogOpener(openAddDeviceDialog),
+    openEditDeviceDialog: withMenuDialogOpener(openEditDeviceDialog),
+    requestDeleteSelectedDevice: withMenuDialogOpener(requestDeleteSelectedDevice),
     copySelectedDeviceInfo,
-    openPasswordDialog,
-    copySelectedAccountInfo,
-    openEditAccountDialog,
-    requestDeleteSelectedAccount,
+    openPasswordDialog: withMenuDialogOpener(() => accountPasswordController.openPasswordDialog(selectedAccountId)),
+    copySelectedAccountInfo: () => accountPasswordController.copySelectedAccountInfo(selectedAccountId),
+    openEditAccountDialog: withMenuDialogOpener(() => accountPasswordController.openEditAccountDialog(selectedAccountId)),
+    requestDeleteSelectedAccount: withMenuDialogOpener(() => accountPasswordController.requestDeleteSelectedAccount(selectedAccountId)),
     setActivePopover: (popover: ActivePopover | null) => {
       activePopover = popover;
       if (popover !== "editable-context") editableContext = null;
@@ -2183,7 +2270,7 @@
     },
     topbar: {
       updateSearchValue,
-      openBulkPasswordDialog: () => openBulkPasswordDialog(),
+      openBulkManagement: (event: MouseEvent) => openPopover("bulk-management", event),
       openGeneratorPanel: () => openGeneratorPanel(),
       openSettings,
     },
@@ -2221,8 +2308,7 @@
 
   $: appDialogView = {
     selectedItem,
-    selectedAccount,
-    selectedAccountTargets,
+    selectedTypeIconPreset,
     selectedBulkTypeMeta,
     selectedDeviceFormTypeMeta,
     filteredBulkTypeRows,
@@ -2251,6 +2337,8 @@
   };
 
   $: actionPopoverModel = {
+    hasBulkDevices: items.length > 0,
+    hasBulkAccounts: items.some(item => getAccounts(item).length > 0),
     activePopover,
     popoverPosition,
     deviceTypeSortMode,
@@ -2270,8 +2358,10 @@
   $: deviceDetailModel = {
     hasSelectedDevice,
     hasDevices,
+    hasDeviceTypes: deviceTypeOptions.length > 0,
     searchQuery,
     selectedItem,
+    selectedTypeIconPreset,
     selectedAccounts,
     selectedAccount,
     selectedAccountIds,
@@ -2293,12 +2383,13 @@
       canDeleteSelectedDeviceType,
     },
     topbar: {
-      bulkPasswordDisabled,
+      bulkManagementOpen: activePopover === "bulk-management",
       searchQuery: searchDraft,
       searchPlaceholder,
     },
     deviceList: {
       filteredItems,
+      typeIconPresets,
       selectedId: selectedItem.id,
       searchQuery,
       hasDevices,
@@ -2320,7 +2411,7 @@
   };
 </script>
 
-{#if vaultStorageState !== "ready"}
+{#if !vaultLocked && vaultStorageState !== "ready"}
   <VaultStorageStatus
     state={vaultStorageState === "loading" ? "loading" : vaultStorageState === "save-error" ? "save-error" : "load-error"}
     error={vaultStorageError}
@@ -2346,10 +2437,19 @@
 
   <OverlayLayer
     popover={{ model: actionPopoverModel, actions: actionPopoverActions }}
+    returnFocusTarget={menuDialogOpener}
     {activeDialog}
+    bind:bulkAccountFields
     bind:typeForm
     bind:passwordForm
     bind:bulkPasswordForm
+    bulkManagement={activeDialog === "bulk-management" ? {
+      items,
+      deviceTypes: deviceTypeOptions,
+      close: closeOverlays,
+      updateDevices: deviceController.requestBulkEdit,
+      deleteDevices: deviceController.requestBulkDelete,
+    } : null}
     bind:accountForm
     bind:deviceForm
     bind:exportConfigFormat

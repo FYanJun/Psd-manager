@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { SlidersHorizontal } from "@lucide/svelte";
-  import NumberStepper from "./NumberStepper.svelte";
+  import NumberStepper from "../NumberStepper.svelte";
   import type { PasswordGeneratorActions } from "../../lib/view-models";
 
   export let generatorLength = 8;
@@ -19,14 +18,11 @@
 </script>
 
 <section class="drawer-section">
-  <div class="drawer-section-title">
-    <SlidersHorizontal size={18} />
-    <h3>基础规则</h3>
-  </div>
+  <h3>长度与数量</h3>
 
   <div class="quick-lengths" role="group" aria-label="常用密码长度">
     {#each [8, 12, 16, 24] as length}
-      <button class:selected={generatorLength === length} on:click={() => setGeneratorLength(length)}>{length}</button>
+      <button type="button" class:selected={generatorLength === length} aria-pressed={generatorLength === length} on:click={() => setGeneratorLength(length)}>{length}</button>
     {/each}
   </div>
 

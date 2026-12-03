@@ -1,7 +1,9 @@
 <script lang="ts">
   import { onDestroy, tick } from "svelte";
   import { writable } from "svelte/store";
-  import { CircleAlert, TriangleAlert, X } from "@lucide/svelte";
+  import IconAlertCircle from "@tabler/icons-svelte/icons/alert-circle";
+  import IconAlertTriangle from "@tabler/icons-svelte/icons/alert-triangle";
+  import IconX from "@tabler/icons-svelte/icons/x";
   import { getFeedbackAlert, type FeedbackAlert } from "../lib/feedback-alert";
 
   export let owner = "";
@@ -20,14 +22,14 @@
 {#if $alert && $alert.owner === owner}
   <div class="feedback-alert" class:error={$alert.presentation.tone === "error"} role="alert" aria-atomic="true">
     <span class="feedback-alert-icon" aria-hidden="true">
-      {#if $alert.presentation.tone === "error"}<CircleAlert size={18} />{:else}<TriangleAlert size={18} />{/if}
+      {#if $alert.presentation.tone === "error"}<IconAlertCircle size={18} aria-hidden="true" />{:else}<IconAlertTriangle size={18} aria-hidden="true" />{/if}
     </span>
     <span class="feedback-alert-message">{$alert.message}</span>
     {#if $alert.actionLabel}
       <button type="button" on:click={$alert.runAction}>{$alert.actionLabel}</button>
     {/if}
     <button type="button" class="feedback-alert-close" aria-label="关闭提醒" on:click={$alert.dismiss}>
-      <X size={16} />
+      <IconX size={16} aria-hidden="true" />
     </button>
   </div>
 {/if}

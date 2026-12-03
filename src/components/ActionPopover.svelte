@@ -1,6 +1,13 @@
 <script lang="ts">
-  import { Clipboard, Copy, Eraser, Scissors, TextSelect } from "@lucide/svelte";
+  import IconClipboard from "@tabler/icons-svelte/icons/clipboard";
+  import IconCopy from "@tabler/icons-svelte/icons/copy";
+  import IconEraser from "@tabler/icons-svelte/icons/eraser";
+  import IconDeviceDesktop from "@tabler/icons-svelte/icons/device-desktop";
+  import IconScissors from "@tabler/icons-svelte/icons/scissors";
+  import IconSelectAll from "@tabler/icons-svelte/icons/select-all";
+  import IconUsers from "@tabler/icons-svelte/icons/users";
   import type { ActivePopover, DeviceType, DeviceTypeSortMode, PopoverPosition, SortMode } from "../lib/types";
+  import MenuItem from "./MenuItem.svelte";
   import BusinessMenu from "./BusinessMenu.svelte";
   import EditableMenu from "./EditableMenu.svelte";
   import type { ActionPopoverActions, ActionPopoverModel } from "../lib/view-models";
@@ -99,16 +106,20 @@
     {#if activePopover === "editable-context" && editableContext}
       <div class="context-menu-title">
         <strong>{editableContext.kind === "search" ? "搜索" : editableContext.kind === "password" ? "密码字段" : "编辑内容"}</strong>
-        <span>文本编辑</span>
       </div>
-      <button class="menu-item" role="menuitem" disabled={!editableContext.canCut} on:click={() => editCut()}><Scissors size={16} /><span>剪切</span></button>
-      <button class="menu-item" role="menuitem" disabled={!editableContext.canCopy} on:click={() => editCopy()}><Copy size={16} /><span>复制</span></button>
-      <button class="menu-item" role="menuitem" disabled={!editableContext.canPaste} on:click={() => editPaste()}><Clipboard size={16} /><span>粘贴</span></button>
-      <button class="menu-item" role="menuitem" disabled={!editableContext.canSelectAll} on:click={() => editSelectAll()}><TextSelect size={16} /><span>全选</span></button>
+      <button class="menu-item" role="menuitem" disabled={!editableContext.canCut} on:click={() => editCut()}><IconScissors size={16} aria-hidden="true" /><span>剪切</span></button>
+      <button class="menu-item" role="menuitem" disabled={!editableContext.canCopy} on:click={() => editCopy()}><IconCopy size={16} aria-hidden="true" /><span>复制</span></button>
+      <button class="menu-item" role="menuitem" disabled={!editableContext.canPaste} on:click={() => editPaste()}><IconClipboard size={16} aria-hidden="true" /><span>粘贴</span></button>
+      <button class="menu-item" role="menuitem" disabled={!editableContext.canSelectAll} on:click={() => editSelectAll()}><IconSelectAll size={16} aria-hidden="true" /><span>全选</span></button>
       {#if editableContext.canClearSearch}
         <div class="menu-separator"></div>
-        <button class="menu-item" role="menuitem" on:click={() => editClearSearch()}><Eraser size={16} /><span>清空搜索</span></button>
+        <button class="menu-item" role="menuitem" on:click={() => editClearSearch()}><IconEraser size={16} aria-hidden="true" /><span>清空搜索</span></button>
       {/if}
+    {:else if activePopover === "bulk-management"}
+      <MenuItem icon={IconDeviceDesktop} label="设备" disabled={!model.hasBulkDevices}
+        onSelect={() => { closeMenu(); actions.openBulkDevices(); }} />
+      <MenuItem icon={IconUsers} label="账号" disabled={!model.hasBulkAccounts}
+        onSelect={() => { closeMenu(); actions.openBulkAccountDialog(); }} />
     {:else if activePopover === "type-sort"}
       <DeviceTypeSortMenu mode={deviceTypeSortMode} setMode={setDeviceTypeSortMode} {setActivePopover} showTitle />
     {:else if activePopover === "device-sort"}
@@ -163,7 +174,7 @@
     display: grid;
     gap: 0;
     width: min(236px, calc(100vw - 24px));
-    max-height: min(330px, calc(100vh - 24px));
+    max-height: min(390px, calc(100vh - 24px));
     overflow: auto;
     padding: 8px;
     border: 1px solid var(--border);
@@ -187,28 +198,17 @@
 
   .action-popover-host :global(.action-popover .context-menu-title) {
     display: grid;
-    gap: 2px;
     padding: 7px 8px 8px;
     border-bottom: 1px solid var(--border);
     margin-bottom: 3px;
   }
 
-  .action-popover-host :global(.action-popover .context-menu-title strong),
-  .action-popover-host :global(.action-popover .context-menu-title span) {
+  .action-popover-host :global(.action-popover .context-menu-title strong) {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .action-popover-host :global(.action-popover .context-menu-title strong) {
     color: var(--text-strong);
     font-size: var(--font-size-13);
-  }
-
-  .action-popover-host :global(.action-popover .context-menu-title span) {
-    color: var(--muted);
-    font-size: var(--font-size-12);
-    font-weight: var(--weight-medium);
   }
 
   .action-popover-host :global(.action-popover button) {

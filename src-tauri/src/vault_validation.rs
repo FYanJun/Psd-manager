@@ -1,5 +1,68 @@
 use serde_json::Value;
 
+const DEVICE_TYPE_ICON_PRESETS: &[&str] = &[
+    "switch",
+    "router",
+    "firewall",
+    "wireless-ap",
+    "wireless-controller",
+    "modem-ont",
+    "load-balancer",
+    "vpn-gateway",
+    "olt",
+    "fiber-converter",
+    "wireless-bridge",
+    "cellular-cpe",
+    "server",
+    "nas",
+    "san",
+    "desktop",
+    "laptop",
+    "virtual-machine",
+    "virtualization-host",
+    "hyperconverged-infrastructure",
+    "server-rack",
+    "ups",
+    "pdu",
+    "camera",
+    "nvr",
+    "printer",
+    "access-control",
+    "iot-gateway",
+    "ip-phone",
+    "kvm",
+    "projector",
+    "sensor",
+    "industrial-pc",
+    "plc",
+    "hmi",
+    "scanner",
+    "label-printer",
+    "video-conference-terminal",
+    "backup-appliance",
+    "bastion-appliance",
+    "internet-behavior-appliance",
+    "ids-ips",
+    "console-server",
+    "facility-monitor",
+    "industrial-gateway",
+    "switch-h3c",
+    "switch-cisco",
+    "switch-huawei",
+    "switch-ruijie",
+    "switch-zte",
+    "switch-tp-link",
+    "switch-juniper",
+    "switch-aruba",
+    "switch-mikrotik",
+    "switch-ubiquiti",
+    "switch-d-link",
+    "switch-netgear",
+    "switch-dell",
+    "switch-extreme",
+    "switch-fortinet",
+];
+
 pub(crate) fn is_valid_uuid(value: &str) -> bool {
     let bytes = value.as_bytes();
     bytes.len() == 36
@@ -161,6 +224,33 @@ fn require_array_field<'a>(
         .ok_or_else(|| format!("{path}.{key}必须是数组"))
 }
 
+fn validate_device_connections(value: &Value, path: &str) -> Result<(), String> {
+    let connections = value
+        .as_array()
+        .ok_or_else(|| format!("{path}必须是数组"))?;
+    if connections.len() > 20 {
+        return Err(format!("{path}最多包含 20 个连接地址"));
+    }
+    let mut names = std::collections::HashSet::new();
+    for (index, connection) in connections.iter().enumerate() {
+        let entry_path = format!("{path}[{index}]");
+        let object = require_object(connection, &entry_path)?;
+        reject_unknown_fields(object, &entry_path, &["name", "address"])?;
+        let name = require_text_field(object, "name", &entry_path, 120, false)?;
+        let name = name.trim();
+        if name.is_empty() {
+            return Err(format!("{entry_path}.name不能为空"));
+        }
+        if !names.insert(name.to_owned()) {
+            return Err(format!("{entry_path}.name重复"));
+        }
+        if require_connection_address_field(object, "address", &entry_path)?.is_empty() {
+            return Err(format!("{entry_path}.address不能为空"));
+        }
+    }
+    Ok(())
+}
+
 fn validate_history_payload(
     value: &Value,
     path: &str,
@@ -273,7 +363,11 @@ fn validate_device_types_payload(
     for (index, entry) in entries.iter().enumerate() {
         let entry_path = format!("{path}[{index}]");
         let object = require_object(entry, &entry_path)?;
-        reject_unknown_fields(object, &entry_path, &["uuid", "label", "iconText", "color"])?;
+        reject_unknown_fields(
+            object,
+            &entry_path,
+            &["uuid", "label", "iconText", "iconPreset", "color"],
+        )?;
         let uuid = require_string_field(object, "uuid", &entry_path)?.to_lowercase();
         let label = require_text_field(object, "label", &entry_path, 40, false)?
             .trim()
@@ -288,6 +382,14 @@ fn validate_device_types_payload(
         let icon_text = require_text_field(object, "iconText", &entry_path, 2, false)?;
         if icon_text.trim().is_empty() {
             return Err(format!("{entry_path}.iconText不能为空"));
+        }
+        if let Some(icon_preset) = object.get("iconPreset") {
+            if !icon_preset
+                .as_str()
+                .is_some_and(|preset| DEVICE_TYPE_ICON_PRESETS.contains(&preset))
+            {
+                return Err(format!("{entry_path}.iconPreset不是有效的设备类型预设图标"));
+            }
         }
         let color = require_string_field(object, "color", &entry_path)?.to_lowercase();
         let valid_named_color =
@@ -331,9 +433,12 @@ fn validate_items_payload(
                 "deviceTypeUuid",
                 "assetCode",
                 "location",
+                "serialNumber",
+                "model",
                 "username",
                 "password",
                 "ipAddress",
+                "connections",
                 "tag",
                 "iconText",
                 "iconClass",
@@ -371,9 +476,17 @@ fn validate_items_payload(
         let _ = require_text_field(object, "title", &entry_path, 120, false)?;
         let _ = require_text_field(object, "assetCode", &entry_path, 80, false)?;
         let _ = require_text_field(object, "location", &entry_path, 120, false)?;
+        for key in ["serialNumber", "model"] {
+            if object.contains_key(key) {
+                let _ = require_text_field(object, key, &entry_path, 120, false)?;
+            }
+        }
         let _ = require_text_field(object, "username", &entry_path, 120, false)?;
         let _ = require_password_field(object, "password", &entry_path)?;
         let _ = require_connection_address_field(object, "ipAddress", &entry_path)?;
+        if let Some(connections) = object.get("connections") {
+            validate_device_connections(connections, &format!("{entry_path}.connections"))?;
+        }
         let _ = require_text_field(object, "tag", &entry_path, 40, false)?;
         let icon_text = require_text_field(object, "iconText", &entry_path, 2, false)?;
         if icon_text.trim().is_empty() {
@@ -503,6 +616,53 @@ mod vault_validation_tests {
     }
 
     #[test]
+    fn device_type_icon_presets_are_optional_and_strict_in_vault_and_snapshots() {
+        let device_type = json!({
+            "uuid": "f9faba4e-7590-45b8-b001-7116661f2a29",
+            "label": "设备",
+            "iconText": "设",
+            "color": "blue"
+        });
+        let mut value = empty_vault();
+        value["customDeviceTypes"] = json!([device_type.clone()]);
+        value["snapshots"] = json!([{
+            "id": "before-edit",
+            "createdAt": "2026-12-01T00:00:00Z",
+            "reason": "修改设备类型",
+            "items": [],
+            "customDeviceTypes": [device_type]
+        }]);
+        assert_eq!(validate_vault_payload(&value.to_string()).unwrap(), value);
+
+        for preset in DEVICE_TYPE_ICON_PRESETS {
+            value["customDeviceTypes"][0]["iconPreset"] = json!(preset);
+            value["snapshots"][0]["customDeviceTypes"][0]["iconPreset"] = json!(preset);
+            assert_eq!(validate_vault_payload(&value.to_string()).unwrap(), value);
+        }
+
+        for invalid in [
+            json!(null),
+            json!(1),
+            json!(""),
+            json!(" switch"),
+            json!("unknown"),
+        ] {
+            value["customDeviceTypes"][0]["iconPreset"] = invalid.clone();
+            assert!(validate_vault_payload(&value.to_string())
+                .unwrap_err()
+                .contains("customDeviceTypes[0].iconPreset不是有效的设备类型预设图标"));
+
+            value["customDeviceTypes"][0]["iconPreset"] = json!("switch");
+            value["snapshots"][0]["customDeviceTypes"][0]["iconPreset"] = invalid;
+            assert!(validate_vault_payload(&value.to_string())
+                .unwrap_err()
+                .contains(
+                    "snapshots[0].customDeviceTypes[0].iconPreset不是有效的设备类型预设图标"
+                ));
+        }
+    }
+
+    #[test]
     fn stored_unicode_passwords_are_readable_but_controls_are_rejected() {
         assert!(validate_password_value("旧密码 😀 空格", "password").is_ok());
         assert!(validate_password_value("bad\nvalue", "password").is_err());
@@ -510,5 +670,51 @@ mod vault_validation_tests {
         assert!(validate_text_value("两字", "name", 2, false).is_ok());
         assert!(validate_text_value("三字符", "name", 2, false).is_err());
         assert!(validate_text_value("两\n行", "notes", 3, true).is_ok());
+    }
+
+    #[test]
+    fn named_connections_enforce_strict_shape_lengths_and_unique_trimmed_names() {
+        let path = "items[0].connections";
+        let connection = json!({"name": "SSH", "address": "ssh://example.invalid:22"});
+        assert!(validate_device_connections(
+            &json!([connection, {"name": "ssh", "address": "ssh://example.invalid:22"}]),
+            path
+        )
+        .is_ok());
+        for (value, error) in [
+            (json!(null), "必须是数组"),
+            (json!(vec![connection; 21]), "20 个连接地址"),
+            (json!([{"address": "example.invalid"}]), "缺少字段 name"),
+            (json!([{"name": "Web"}]), "缺少字段 address"),
+            (
+                json!([{"name": " ", "address": "example.invalid"}]),
+                ".name不能为空",
+            ),
+            (json!([{"name": "Web", "address": ""}]), ".address不能为空"),
+            (
+                json!([{"name": "Web", "address": "ex ample.invalid"}]),
+                "空白字符",
+            ),
+            (
+                json!([{"name": "长".repeat(121), "address": "example.invalid"}]),
+                "120 个字符",
+            ),
+            (
+                json!([{"name": "Web", "address": "x".repeat(2049)}]),
+                "2048 个字符",
+            ),
+            (
+                json!([{"name": "Web", "address": "example.invalid", "legacy": true}]),
+                "不支持的字段 legacy",
+            ),
+            (
+                json!([{"name": "Web", "address": "example.invalid"}, {"name": " Web ", "address": "other.invalid"}]),
+                ".name重复",
+            ),
+        ] {
+            assert!(validate_device_connections(&value, path)
+                .unwrap_err()
+                .contains(error));
+        }
     }
 }

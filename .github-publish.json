@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 2,
+  "projects": [
+    {
+      "id": "root",
+      "dir": ".",
+      "name": "密码管理工具",
+      "type": "tauri",
+      "kind": "desktop",
+      "supportedPlatforms": [
+        "linux",
+        "windows",
+        "macos"
+      ],
+      "platforms": [
+        "macos",
+        "windows"
+      ],
+      "runtimes": [
+        "node",
+        "rust"
+      ],
+      "setup": [
+        "npm ci"
+      ],
+      "build": [
+        "npm run tauri build"
+      ],
+      "tests": [],
+      "artifacts": [
+        "src-tauri/target/release/bundle/**/*.dmg",
+        "src-tauri/target/release/bundle/**/*.app",
+        "src-tauri/target/release/bundle/**/*.exe",
+        "src-tauri/target/release/bundle/**/*.msi",
+        "src-tauri/target/release/bundle/**/*.deb",
+        "src-tauri/target/release/bundle/**/*.rpm",
+        "src-tauri/target/release/bundle/**/*.AppImage"
+      ],
+      "requiredInputs": [
+        "package.json",
+        "src-tauri/Cargo.toml",
+        "src-tauri/tauri.conf.json",
+        "src-tauri/tauri.portable.conf.json"
+      ],
+      "versionTargets": [
+        {
+          "path": "package.json",
+          "kind": "json",
+          "key": "version"
+        },
+        {
+          "path": "package-lock.json",
+          "kind": "npm-lock"
+        },
+        {
+          "path": "src-tauri/tauri.conf.json",
+          "kind": "json",
+          "key": "version"
+        },
+        {
+          "path": "src-tauri/Cargo.toml",
+          "kind": "cargo-toml"
+        },
+        {
+          "path": "src-tauri/Cargo.lock",
+          "kind": "cargo-lock",
+          "packageName": "psd-manager"
+        }
+      ],
+      "manager": "npm",
+      "configured": true
+    }
+  ],
+  "selected": [
+    "root"
+  ],
+  "files": {
+    "keep": [],
+    "exclude": [
+      "scripts",
+      "docs",
+      ".playwright-cli",
+      ".github/workflows/check.yml",
+      ".github/workflows/verify-notes.yml"
+    ]
+  },
+  "release": {
+    "tagPrefix": "v"
+  },
+  "workflow": {
+    "mode": "existing",
+    "path": ".github/workflows/release.yml"
+  }
+}

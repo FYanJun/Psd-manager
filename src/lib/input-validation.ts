@@ -1,5 +1,6 @@
-import { typeColorOptions } from "./constants";
+import { DEVICE_IP_ADDRESS_LABEL, typeColorOptions } from "./constants";
 import { isHexColor } from "./color";
+import type { DeviceConnection } from "./types";
 
 export const INPUT_LIMITS = {
   deviceTypeName: 40,
@@ -7,6 +8,10 @@ export const INPUT_LIMITS = {
   username: 120,
   accountTag: 40,
   assetCode: 80,
+  serialNumber: 120,
+  model: 120,
+  connectionName: 120,
+  additionalConnections: 20,
   location: 120,
   connectionAddress: 2048,
   notes: 2000,
@@ -17,7 +22,32 @@ export const INPUT_LIMITS = {
 } as const;
 
 export const PASSWORD_CHARACTER_ERROR = `密码不能包含换行、控制字符或不可见字符，且不能超过 ${INPUT_LIMITS.password} 个字符`;
-export const CONNECTION_ADDRESS_ERROR = "连接地址格式不正确，请输入有效的 IPv4、IPv6、主机名或网络 URL";
+export const DEVICE_IP_ADDRESS_ERROR = `${DEVICE_IP_ADDRESS_LABEL}格式不正确，请输入有效的 IPv4、IPv6、主机名或网络 URL`;
+
+export function getDeviceConnectionIssue(connections: readonly DeviceConnection[]) {
+  if (connections.length > INPUT_LIMITS.additionalConnections) {
+    return { field: "connections.0.name", message: `最多添加 ${INPUT_LIMITS.additionalConnections} 个其他连接地址` };
+  }
+  const names = new Set<string>();
+  for (const [index, connection] of connections.entries()) {
+    const label = `第 ${index + 1} 个连接地址`;
+    const nameField = `connections.${index}.name`;
+    const addressField = `connections.${index}.address`;
+    const name = connection.name.trim();
+    if (!name) return { field: nameField, message: `${label}缺少名称` };
+    const error = getTextInputValidationError(connection.name, INPUT_LIMITS.connectionName);
+    if (error) return { field: nameField, message: `${label}的名称${error}` };
+    if (names.has(name)) return { field: nameField, message: `${label}的名称重复` };
+    if (!connection.address.trim()) return { field: addressField, message: `${label}缺少地址` };
+    if (!isValidConnectionAddress(connection.address)) return { field: addressField, message: `第 ${index + 1} 个连接地址格式不正确` };
+    names.add(name);
+  }
+  return null;
+}
+
+export function getDeviceConnectionsValidationError(connections: readonly DeviceConnection[]) {
+  return getDeviceConnectionIssue(connections)?.message ?? null;
+}
 
 const validDeviceTypeColors = new Set(typeColorOptions.map((option) => option.value));
 const blockedConnectionProtocols = new Set([

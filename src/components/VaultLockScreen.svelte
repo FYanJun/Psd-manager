@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { ArrowLeft, LockKeyhole } from "@lucide/svelte";
+  import { tick } from "svelte";
+  import IconArrowLeft from "@tabler/icons-svelte/icons/arrow-left";
+  import IconLock from "@tabler/icons-svelte/icons/lock";
   import ClearableInput from "./ClearableInput.svelte";
   import RecoveryFileConfirmation from "./RecoveryFileConfirmation.svelte";
 
@@ -23,54 +25,72 @@
   export let saveRecoveryFile: () => void;
   export let finishRecovery: () => void;
 
+  const minimumPasswordLength = 8;
   let recoveryMode = false;
   let manualRecoveryMode = false;
   let manualRecoveryKey = "";
   let recoveryNewPassword = "";
   let recoveryConfirmPassword = "";
+  let recoveryFilePicker: HTMLButtonElement | null = null;
+  let recoveryKeyInput: HTMLInputElement | null = null;
+  let unlockInput: HTMLInputElement | null = null;
   $: recoveryMismatch = recoveryNewPassword.length > 0 && recoveryConfirmPassword.length > 0 && recoveryNewPassword !== recoveryConfirmPassword;
   $: hasRecoverySource = manualRecoveryMode
     ? manualRecoveryKey.trim().length > 0
     : recoveryFileName.trim().length > 0 && recoveryFileContent.trim().length > 0;
-  $: canRecover = !recoveryBusy && hasRecoverySource && recoveryNewPassword.length >= 8 && recoveryConfirmPassword.length >= 8 && !recoveryMismatch;
+  $: canRecover = !recoveryBusy && hasRecoverySource
+    && Array.from(recoveryNewPassword).length >= minimumPasswordLength
+    && recoveryNewPassword === recoveryConfirmPassword;
+
+  async function selectRecoveryMode(manual: boolean) {
+    recoveryMode = true;
+    manualRecoveryMode = manual;
+    await tick();
+    (manual ? recoveryKeyInput : recoveryFilePicker)?.focus();
+  }
+
+  async function returnToUnlock() {
+    recoveryMode = false;
+    await tick();
+    unlockInput?.focus();
+  }
 </script>
 
 <div class="vault-lock-screen">
   <section class="vault-lock-card" aria-labelledby="vault-lock-title">
     {#if recoveryResultFile}
-      <span class="vault-lock-icon" aria-hidden="true"><LockKeyhole size={30} /></span>
+      <span class="vault-lock-icon" aria-hidden="true"><IconLock size={30} aria-hidden="true" /></span>
       <h1 id="vault-lock-title">请保存新的恢复文件</h1>
-      <p>恢复成功。旧恢复文件已经失效，请保存下面新生成的文件。</p>
+      <p>旧恢复文件已失效。</p>
       {#if recoveryWarning}<p class="vault-lock-error" role="alert">{recoveryWarning}</p>{/if}
-    <RecoveryFileConfirmation
+      <RecoveryFileConfirmation
         bind:acknowledged={recoveryResultAcknowledged}
         fileName={recoveryFileName}
         fileSaved={recoveryFileSaved}
         fileBusy={recoveryFileBusy}
         fileError={recoveryFileError}
-        lockScreen={true}
         save={saveRecoveryFile}
       />
-      <button class="primary-button vault-lock-submit" type="button" disabled={!recoveryFileSaved || !recoveryResultAcknowledged} on:click={() => finishRecovery()}>我已保存，进入应用</button>
+      <button class="primary-button vault-lock-submit" type="button" disabled={!recoveryFileSaved || !recoveryResultAcknowledged} on:click={() => finishRecovery()}>进入应用</button>
     {:else if recoveryMode}
-      <span class="vault-lock-icon" aria-hidden="true"><LockKeyhole size={30} /></span>
-      <h1 id="vault-lock-title">使用恢复文件</h1>
-      <p>选择恢复文件并验证成功后，需要设置新的主密码。</p>
+      <span class="vault-lock-icon" aria-hidden="true"><IconLock size={30} aria-hidden="true" /></span>
+      <h1 id="vault-lock-title">{manualRecoveryMode ? "使用恢复密钥" : "使用恢复文件"}</h1>
       <form on:submit|preventDefault={() => canRecover && recover(recoveryNewPassword, manualRecoveryMode ? manualRecoveryKey : "")}>
         {#if manualRecoveryMode}
           <label>
             <span>恢复密钥</span>
-            <ClearableInput bind:value={manualRecoveryKey} maxlength={100} autocomplete="off" ariaLabel="恢复密钥" disabled={recoveryBusy} />
+            <ClearableInput bind:value={manualRecoveryKey} bind:inputRef={recoveryKeyInput} maxlength={100} autocomplete="off" ariaLabel="恢复密钥" disabled={recoveryBusy} />
           </label>
-          <button class="text-button recovery-back-button" type="button" on:click={() => (manualRecoveryMode = false)}>返回选择恢复文件</button>
+          <button class="text-button recovery-back-button" type="button" on:click={() => selectRecoveryMode(false)}>返回选择恢复文件</button>
         {:else}
-          <button class="secondary-button recovery-file-select" type="button" disabled={recoveryBusy} on:click={() => chooseRecoveryFile()}>选择恢复文件</button>
+          <button bind:this={recoveryFilePicker} class="secondary-button recovery-file-select" type="button" disabled={recoveryBusy} on:click={() => chooseRecoveryFile()}>选择恢复文件</button>
           {#if recoveryFileName}<p class="recovery-file-status">已选择：{recoveryFileName}</p>{/if}
-          <button class="text-button recovery-back-button" type="button" on:click={() => (manualRecoveryMode = true)}>高级选项：手动输入恢复密钥</button>
+          <button class="text-button recovery-back-button" type="button" on:click={() => selectRecoveryMode(true)}>手动输入恢复密钥</button>
         {/if}
         <label>
           <span>新主密码</span>
-          <ClearableInput bind:value={recoveryNewPassword} type="password" {revealResetToken} maxlength={256} autocomplete="new-password" ariaLabel="新主密码" disabled={recoveryBusy} />
+          <small id="recovery-password-minimum">至少 {minimumPasswordLength} 个字符</small>
+          <ClearableInput bind:value={recoveryNewPassword} type="password" {revealResetToken} maxlength={256} autocomplete="new-password" ariaLabel="新主密码" ariaDescribedBy="recovery-password-minimum" disabled={recoveryBusy} />
         </label>
         <label>
           <span>确认新主密码</span>
@@ -80,21 +100,19 @@
         {#if recoveryError}<p class="vault-lock-error" role="alert">{recoveryError}</p>{/if}
         <button class="primary-button vault-lock-submit" type="submit" disabled={!canRecover}>{recoveryBusy ? "正在恢复…" : "恢复并设置新密码"}</button>
       </form>
-      <button class="text-button recovery-back-button" type="button" on:click={() => (recoveryMode = false)}><ArrowLeft size={15} />返回主密码解锁</button>
+      <button class="text-button recovery-back-button" type="button" on:click={returnToUnlock}><IconArrowLeft size={15} aria-hidden="true" />返回主密码解锁</button>
     {:else}
-      <span class="vault-lock-icon" aria-hidden="true"><LockKeyhole size={30} /></span>
+      <span class="vault-lock-icon" aria-hidden="true"><IconLock size={30} aria-hidden="true" /></span>
       <h1 id="vault-lock-title">资产库已锁定</h1>
-      <p>输入主密码后继续使用密码管理器。</p>
       <form on:submit|preventDefault={() => unlock()}>
         <label>
           <span>主密码</span>
-          <ClearableInput bind:value={password} type="password" {revealResetToken} maxlength={256} autocomplete="current-password" ariaLabel="主密码" disabled={busy} />
+          <ClearableInput bind:value={password} bind:inputRef={unlockInput} type="password" {revealResetToken} maxlength={256} autocomplete="current-password" ariaLabel="主密码" disabled={busy} />
         </label>
         {#if error}<p class="vault-lock-error" role="alert">{error}</p>{/if}
         <button class="primary-button vault-lock-submit" type="submit" disabled={busy || password.length === 0}>{busy ? "正在解锁…" : "解锁资产库"}</button>
       </form>
-      <button class="text-button recovery-back-button" type="button" on:click={() => (recoveryMode = true)}>忘记主密码？使用恢复文件</button>
-      <small>主密码不会发送到网络，也不会保存到应用设置中。</small>
+      <button class="text-button recovery-back-button" type="button" on:click={() => selectRecoveryMode(false)}>使用恢复文件</button>
     {/if}
   </section>
 </div>

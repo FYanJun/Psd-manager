@@ -7,6 +7,7 @@ import { createYamlConfigPayload, parseYamlConfigContent } from "./config/yaml";
 import { CONFIG_FORMATS, ConfigImportError } from "./config/shared";
 import { normalizeVaultIdentityData } from "./config/normalization";
 import {
+  assertPersistableConfig,
   assertValidConfigFields,
   assertValidConfigIdentities,
   assertValidConfigNames,
@@ -54,6 +55,7 @@ export function parseConfigContent(content: string, format: ConfigFormat): Confi
   assertValidConfigNames(config.items);
   assertValidConfigFields(config);
   assertValidConfigIdentities(config);
+  assertPersistableConfig(config);
   return config;
 }
 

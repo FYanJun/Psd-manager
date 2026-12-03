@@ -4,21 +4,24 @@
 
 <script lang="ts">
   import { Dialog } from "bits-ui";
-  import { X } from "@lucide/svelte";
+  import { tick } from "svelte";
+  import IconX from "@tabler/icons-svelte/icons/x";
   import FeedbackAlert from "./FeedbackAlert.svelte";
 
   export let title: string;
-  export let description = "";
   export let titleId = "app-modal-title";
   export let close: () => void;
   export let canClose = true;
+  export let returnFocusTarget: HTMLElement | null = null;
 
   let dialogElement: HTMLDivElement | null = null;
   let opener: Element | null = null;
+  let menuOpener: HTMLElement | null = null;
   const modalId = `modal-${nextModalId++}`;
 
   function handleOpenAutoFocus(event: Event) {
     opener = document.activeElement;
+    menuOpener = returnFocusTarget;
     const initialElement = dialogElement?.querySelector<HTMLElement>("[data-modal-autofocus]");
     if (initialElement) {
       event.preventDefault();
@@ -43,6 +46,14 @@
     // Bits restores its captured opener; only allow it inside the remaining top layer.
     if (remainingDialog && (!opener?.isConnected || !remainingDialog.contains(opener))) {
       event.preventDefault();
+    }
+    if (menuOpener && !remainingDialog?.contains(opener)) {
+      event.preventDefault();
+      void tick().then(() => {
+        if (!document.querySelector('[role="dialog"][data-state="open"], .action-popover') && menuOpener?.isConnected) {
+          menuOpener.focus({ preventScroll: true });
+        }
+      });
     }
   }
 
@@ -77,10 +88,9 @@
                       <h2 {...props}>{title}</h2>
                     {/snippet}
                   </Dialog.Title>
-                  {#if description}<Dialog.Description class="modal-description">{description}</Dialog.Description>{/if}
                 </div>
                 <button class="icon-button" aria-label="关闭弹窗" type="button" disabled={!canClose} on:click={requestClose}>
-                  <X size={20} />
+                  <IconX size={20} aria-hidden="true" />
                 </button>
                 <FeedbackAlert owner={modalId} />
               </header>
@@ -137,15 +147,6 @@
 
   .modal-heading-copy {
     min-width: 0;
-    display: grid;
-    gap: 6px;
-  }
-
-  .modal-heading-copy :global(.modal-description) {
-    margin: 0;
-    color: var(--text-secondary);
-    font-size: var(--type-label);
-    line-height: var(--leading-body);
   }
 
   .modal:has(:global(.settings-layout)) {

@@ -1,12 +1,14 @@
 import { AppError } from "./app-error";
+import { isDeviceTypeIconPreset } from "./device-type-icon-presets";
 import {
   getTextInputValidationError,
+  getDeviceConnectionsValidationError,
   hasValidPersistedPassword,
   isValidConnectionAddress,
   isValidDeviceTypeColor,
   INPUT_LIMITS,
 } from "./input-validation";
-import type { DeviceAccount, DeviceTypeMeta, PasswordHistory, PersistedVaultState, VaultItem, VaultSnapshot } from "./types";
+import type { DeviceAccount, DeviceConnection, DeviceTypeMeta, PasswordHistory, PersistedVaultState, VaultItem, VaultSnapshot } from "./types";
 import { isUuid } from "./uuid";
 import { isRecord } from "./utils";
 
@@ -55,6 +57,22 @@ function requireConnectionAddress(record: Record<string, unknown>, key: string, 
   const value = requireString(record, key, path);
   if (!isValidConnectionAddress(value)) throw new VaultSchemaError(`${path}.${key}格式不正确`);
   return value;
+}
+
+function validateDeviceConnections(value: unknown, path: string): DeviceConnection[] {
+  const entries = requireArray(value, path);
+  if (entries.length > INPUT_LIMITS.additionalConnections) {
+    throw new VaultSchemaError(`${path}最多包含 ${INPUT_LIMITS.additionalConnections} 个其他连接地址`);
+  }
+  const connections = entries.map((entry, index) => {
+    const entryPath = `${path}[${index}]`;
+    const record = requireRecord(entry, entryPath);
+    rejectUnknownFields(record, entryPath, ["name", "address"]);
+    return { name: requireString(record, "name", entryPath), address: requireString(record, "address", entryPath) };
+  });
+  const error = getDeviceConnectionsValidationError(connections);
+  if (error) throw new VaultSchemaError(`${path}：${error}`);
+  return connections.map(({ name, address }) => ({ name: name.trim(), address: address.trim() }));
 }
 
 function requireInteger(record: Record<string, unknown>, key: string, path: string, minimum = 0) {
@@ -157,7 +175,7 @@ function validateItems(
     rejectField(record, "ip", entryPath);
     rejectUnknownFields(record, entryPath, [
       "uuid", "id", "title", "deviceName", "deviceType", "deviceTypeUuid", "assetCode", "location", "username", "password",
-      "ipAddress", "tag", "iconText", "iconClass", "updatedAt", "notes", "history", "accounts",
+      "ipAddress", "tag", "iconText", "iconClass", "updatedAt", "notes", "history", "accounts", "serialNumber", "model", "connections",
     ]);
     const id = requireInteger(record, "id", entryPath, 1);
     const deviceName = requireText(record, "deviceName", entryPath, INPUT_LIMITS.deviceName).trim();
@@ -182,6 +200,9 @@ function validateItems(
       deviceType,
       deviceTypeUuid,
       assetCode: requireText(record, "assetCode", entryPath, INPUT_LIMITS.assetCode),
+      ...("serialNumber" in record ? { serialNumber: requireText(record, "serialNumber", entryPath, INPUT_LIMITS.serialNumber).trim() } : {}),
+      ...("model" in record ? { model: requireText(record, "model", entryPath, INPUT_LIMITS.model).trim() } : {}),
+      ...("connections" in record ? { connections: validateDeviceConnections(record.connections, `${entryPath}.connections`) } : {}),
       location: requireText(record, "location", entryPath, INPUT_LIMITS.location),
       username: requireText(record, "username", entryPath, INPUT_LIMITS.username),
       password: requirePassword(record, "password", entryPath),
@@ -205,7 +226,7 @@ function validateDeviceTypes(value: unknown, path: string): DeviceTypeMeta[] {
   return requireArray(value, path).map((entry, index) => {
     const entryPath = `${path}[${index}]`;
     const record = requireRecord(entry, entryPath);
-    rejectUnknownFields(record, entryPath, ["uuid", "label", "iconText", "color"]);
+    rejectUnknownFields(record, entryPath, ["uuid", "label", "iconText", "iconPreset", "color"]);
     const label = requireText(record, "label", entryPath, INPUT_LIMITS.deviceTypeName).trim();
     if (!label) throw new VaultSchemaError(`${entryPath}.label不能为空`);
     if (labels.has(label)) throw new VaultSchemaError(`${path}存在重复类型“${label}”`);
@@ -214,10 +235,15 @@ function validateDeviceTypes(value: unknown, path: string): DeviceTypeMeta[] {
     labels.add(label);
     const iconText = requireText(record, "iconText", entryPath, INPUT_LIMITS.deviceTypeIcon);
     if (!iconText.trim()) throw new VaultSchemaError(`${entryPath}.iconText不能为空`);
+    const iconPreset = record.iconPreset;
+    if ("iconPreset" in record && !isDeviceTypeIconPreset(iconPreset)) {
+      throw new VaultSchemaError(`${entryPath}.iconPreset不是有效的设备类型预设图标`);
+    }
     return {
       uuid: requireUuid(record, "uuid", entryPath, uuids),
       label,
       iconText,
+      ...(isDeviceTypeIconPreset(iconPreset) ? { iconPreset } : {}),
       color,
     };
   });

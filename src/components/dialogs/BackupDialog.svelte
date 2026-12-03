@@ -18,24 +18,23 @@
 </script>
 
 <ModalFrame title={creating ? "创建加密备份" : "从加密备份恢复"}
-  description={creating ? "完整保存设备、账号、密码历史和数据快照，可在其他设备恢复。" : "使用创建文件时设置的备份密码读取内容，确认后才替换当前资产库。"}
   {close} canClose={!view.busy}>
   <div class="backup-body" aria-busy={view.busy}>
     {#if view.stage === "password"}
       {#if !creating}<p class="backup-file">已选择：{view.fileName}</p>{/if}
       <form id="encrypted-backup-form" on:submit|preventDefault={send}>
-        <label class="backup-field"><span>备份密码</span>
+        <label class="backup-field">
+          <span>备份密码</span>
+          {#if creating}<small id="backup-password-policy">8–256 个字符，独立于主密码。遗忘后无法找回。</small>{/if}
           <ClearableInput bind:value={password} type="password" {revealResetToken} disabled={view.busy}
-            autocomplete={creating ? "new-password" : "current-password"} ariaLabel="备份密码" />
+            autocomplete={creating ? "new-password" : "current-password"} ariaLabel="备份密码" ariaDescribedBy={creating ? "backup-password-policy" : undefined} />
         </label>
         {#if creating}
           <label class="backup-field"><span>确认备份密码</span>
             <ClearableInput bind:value={confirmation} type="password" {revealResetToken} disabled={view.busy}
               autocomplete="new-password" ariaLabel="确认备份密码" />
           </label>
-
         {/if}
-        <p class="backup-hint">{creating ? "备份密码为 8–256 个字符，与应用主密码独立。忘记后无法找回，请妥善保管。建议把备份文件存放在独立位置。" : "输入所选文件的备份密码。备份密码与当前应用主密码可以不同；预览不会修改当前数据。"}</p>
       </form>
     {:else if view.stage === "review" && view.summary}
       <p class="backup-file">{view.fileName}</p>
@@ -44,13 +43,13 @@
         <div><dt>账号</dt><dd>{view.summary.accounts} 个</dd></div>
         <div><dt>备份内快照</dt><dd>{view.summary.snapshots} 份</dd></div>
       </dl>
-      <p class="backup-warning">确认后将替换当前设备、账号、密码历史和快照。恢复前会先保存当前数据快照；最多保留 10 份，最旧快照可能被移除。</p>
-      <p class="backup-hint">仅恢复密码库内容，保留本机应用偏好和当前库的主密码保护。</p>
+      <p class="backup-warning">将替换设备、账号、密码历史和快照。恢复前保存当前快照，超过 10 份时移除最旧快照。</p>
+      <p class="backup-hint">保留本机设置和主密码保护。</p>
     {:else if view.stage === "done"}
       <p class="backup-result" role="status">{view.message}</p>
       {#if creating}<p class="backup-file">{view.fileName}</p>{/if}
     {/if}
-    {#if view.busy}<p class="backup-hint" role="status">正在{view.stage === "review" ? "恢复数据" : creating ? "生成并保存备份" : "读取并验证备份"}，请稍候…</p>{/if}
+    {#if view.busy}<p class="backup-hint" role="status">正在{view.stage === "review" ? "恢复数据" : creating ? "生成并保存备份" : "读取并验证备份"}…</p>{/if}
     {#if view.error}<p class="backup-error" role="alert">{view.error}</p>{/if}
   </div>
   <footer class="modal-actions">
@@ -67,6 +66,7 @@
   .backup-body { display: grid; gap: 16px; min-height: 0; overflow: auto; padding: 20px 24px; }
   form { display: grid; gap: 16px; }
   .backup-field { display: grid; gap: 8px; color: var(--text-strong); font-size: var(--font-size-13); font-weight: var(--weight-semibold); }
+  .backup-field small { color: var(--text-secondary); font-weight: 400; }
   .backup-field :global(input) { width: 100%; min-height: 42px; border: 1px solid var(--field-border); border-radius: 8px; padding: 0 11px; color: var(--app-text); background: var(--field); }
   .backup-field :global(input:focus-visible) { outline: 2px solid var(--accent-focus); outline-offset: 2px; }
   .backup-hint, .backup-result, .backup-file { margin: 0; color: var(--text-secondary); font-size: var(--font-size-13); line-height: 1.6; overflow-wrap: anywhere; }

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Plus, Search } from "@lucide/svelte";
+  import IconEraser from "@tabler/icons-svelte/icons/eraser";
+  import IconPlus from "@tabler/icons-svelte/icons/plus";
   import type { ActivePopover, DeviceType, SortMode } from "../../lib/types";
   import DeviceSortMenu from "./DeviceSortMenu.svelte";
   import MenuItem from "../MenuItem.svelte";
@@ -18,13 +19,12 @@
 
 <div class="context-menu-title">
   <strong>{activePopover === "detail-blank-context" ? "设备账号" : listContextLabel}</strong>
-  <span>{activePopover === "detail-blank-context" ? "未选择设备" : "当前资产库范围"}</span>
 </div>
 {#if searchQuery.trim()}
-  <MenuItem icon={Search} label="清空搜索" onSelect={() => { clearSearch(); setActivePopover(null); }} />
+  <MenuItem icon={IconEraser} label="清空搜索" onSelect={() => { clearSearch(); setActivePopover(null); }} />
 {/if}
 <MenuItem
-  icon={Plus}
+  icon={IconPlus}
   label="新增设备"
   disabled={deviceTypeOptionsLength === 0}
   tooltip={deviceTypeOptionsLength === 0 ? "请先在左栏创建设备类型" : "新增设备"}

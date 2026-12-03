@@ -33,12 +33,12 @@
 
 <section class="workspace">
   <Topbar
-    bulkPasswordDisabled={view.topbar.bulkPasswordDisabled}
+    bulkManagementOpen={view.topbar.bulkManagementOpen}
     bind:searchInput
     searchQuery={view.topbar.searchQuery}
     searchPlaceholder={view.topbar.searchPlaceholder}
     updateSearchValue={actions.topbar.updateSearchValue}
-    openBulkPasswordDialog={actions.topbar.openBulkPasswordDialog}
+    openBulkManagement={actions.topbar.openBulkManagement}
     openGeneratorPanel={actions.topbar.openGeneratorPanel}
     openSettings={actions.topbar.openSettings}
   />
@@ -47,9 +47,9 @@
   <div class="content-grid">
     <DeviceListPane
       filteredItems={view.deviceList.filteredItems}
+      typeIconPresets={view.deviceList.typeIconPresets}
       selectedId={view.deviceList.selectedId}
       searchQuery={view.deviceList.searchQuery}
-      hasDevices={view.deviceList.hasDevices}
       hasSelectedDevice={view.deviceList.hasSelectedDevice}
       deviceTypeOptionsLength={view.deviceList.deviceTypeOptionsLength}
       listContextLabel={view.deviceList.listContextLabel}

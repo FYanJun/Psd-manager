@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { Check, type LucideIcon } from "@lucide/svelte";
+  import IconCheck from "@tabler/icons-svelte/icons/check";
+  import type { Icon } from "@tabler/icons-svelte";
   import { DropdownMenu } from "bits-ui";
 
-  export let icon: LucideIcon;
+  export let icon: Icon;
   export let label: string;
   export let onSelect: () => void;
   export let disabled = false;
@@ -24,9 +25,9 @@
 >
   {#snippet child({ props })}
     <button {...props} type="button" {disabled}>
-      <svelte:component this={icon} size={16} />
+      <svelte:component this={icon} size={16} aria-hidden="true" />
       <span>{label}</span>
-      {#if checked === true}<Check size={16} class="menu-item-check" aria-hidden="true" />{/if}
+      {#if checked === true}<IconCheck size={16} class="menu-item-check" aria-hidden="true" />{/if}
     </button>
   {/snippet}
 </svelte:component>

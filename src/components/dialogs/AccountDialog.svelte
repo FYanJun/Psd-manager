@@ -48,7 +48,7 @@
       ariaLabel="账号标签"
       errorMessage={formFeedback?.field === "tag" ? formFeedback.message : ""}
       errorFocusToken={formFeedback?.revision ?? 0}
-      placeholder="例如：普通账号、管理账号" maxlength={INPUT_LIMITS.accountTag} transformValue={sanitizeSingleLineTextInput}
+      maxlength={INPUT_LIMITS.accountTag} transformValue={sanitizeSingleLineTextInput}
     />
   </label>
   <div class="readonly-field" aria-label="所属设备">

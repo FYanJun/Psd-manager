@@ -1,5 +1,12 @@
 <script lang="ts">
-  import { ArrowDownUp, ChevronDown, ChevronRight, Clock3, Copy, Eye, EyeOff, History, RotateCcwKey } from "@lucide/svelte";
+  import IconArrowsSort from "@tabler/icons-svelte/icons/arrows-sort";
+  import IconChevronDown from "@tabler/icons-svelte/icons/chevron-down";
+  import IconChevronRight from "@tabler/icons-svelte/icons/chevron-right";
+  import IconClockHour3 from "@tabler/icons-svelte/icons/clock-hour-3";
+  import IconCopy from "@tabler/icons-svelte/icons/copy";
+  import IconEye from "@tabler/icons-svelte/icons/eye";
+  import IconEyeOff from "@tabler/icons-svelte/icons/eye-off";
+  import IconHistory from "@tabler/icons-svelte/icons/history";
   import type { DeviceAccount, PasswordHistory } from "../../lib/types";
   import type { DeviceDetailActions } from "../../lib/view-models";
   import { Tabs } from "bits-ui";
@@ -58,7 +65,7 @@
         <p data-value-tooltip={selectedAccount.username}>{selectedAccount.username}</p>
       </div>
       <button class="icon-button inline" aria-label="复制用户名" data-tooltip="复制用户名" on:click={() => copyText(selectedAccount.username, "用户名")}>
-        <Copy size={18} />
+        <IconCopy size={18} aria-hidden="true" />
       </button>
     </div>
     <div class="field-row">
@@ -71,13 +78,13 @@
           <span class={`strength ${passwordStrength === "较弱" ? "weak" : ""}`}>{passwordStrength}</span>
           <button class="icon-button inline" aria-label={passwordVisible ? "隐藏密码" : "显示密码"} data-tooltip={passwordVisible ? "隐藏密码" : "显示密码"} on:click={() => (passwordVisible = !passwordVisible)}>
             {#if passwordVisible}
-              <EyeOff size={18} />
+              <IconEyeOff size={18} aria-hidden="true" />
             {:else}
-              <Eye size={18} />
+              <IconEye size={18} aria-hidden="true" />
             {/if}
           </button>
           <button class="icon-button inline" aria-label="复制密码" data-tooltip="复制密码" on:click={() => copyText(selectedAccount.password, "密码")}>
-            <Copy size={18} />
+            <IconCopy size={18} aria-hidden="true" />
           </button>
         </div>
       {/if}
@@ -94,18 +101,18 @@
 
   <button class="meta-row" aria-expanded={historyOpen} on:click={() => (historyOpen = !historyOpen)}>
     {#if historyOpen}
-      <ChevronDown size={19} />
+      <IconChevronDown size={19} aria-hidden="true" />
     {:else}
-      <ChevronRight size={19} />
+      <IconChevronRight size={19} aria-hidden="true" />
     {/if}
-    <Clock3 size={18} />
+    <IconClockHour3 size={18} aria-hidden="true" />
     <span class="history-toggle-copy"><strong>密码历史 · {selectedAccount.history.length} 条</strong><span>最后编辑 {selectedAccount.updatedAt}</span></span>
   </button>
 
   {#if historyOpen}
     <section class="history-section">
       <div class="panel-heading history-heading">
-        <History size={19} />
+        <IconClockHour3 size={19} aria-hidden="true" />
         <h2>密码历史</h2>
         {#if selectedAccount.history.length > 1}
           <button
@@ -114,7 +121,7 @@
             data-tooltip={historySortDesc ? "按最早记录排序" : "按最新记录排序"}
             on:click={() => toggleHistorySort()}
           >
-            <ArrowDownUp size={17} />
+            <IconArrowsSort size={17} aria-hidden="true" />
           </button>
         {/if}
       </div>
@@ -141,9 +148,9 @@
             <div class="history-actions">
               <button class="icon-button inline" aria-label={visibleHistoryIds.includes(history.id) ? "隐藏旧密码" : "显示旧密码"} data-tooltip={visibleHistoryIds.includes(history.id) ? "隐藏旧密码" : "显示旧密码"} on:click={() => toggleHistoryPassword(history.id)}>
                 {#if visibleHistoryIds.includes(history.id)}
-                  <EyeOff size={17} />
+                  <IconEyeOff size={17} aria-hidden="true" />
                 {:else}
-                  <Eye size={17} />
+                  <IconEye size={17} aria-hidden="true" />
                 {/if}
               </button>
               <button
@@ -153,10 +160,10 @@
                 disabled={!history.password}
                 on:click={() => copyText(history.password, "旧密码")}
               >
-                <Copy size={17} />
+                <IconCopy size={17} aria-hidden="true" />
               </button>
               <button class="icon-button inline" aria-label="恢复为此密码" data-tooltip="恢复为此密码" on:click={() => requestRestoreHistoryPassword(history)}>
-                <RotateCcwKey size={17} />
+                <IconHistory size={17} aria-hidden="true" />
               </button>
             </div>
             <time>{history.changedAt}</time>

@@ -2,16 +2,29 @@ import {
   getTextInputValidationError,
   hasValidPersistedPassword,
   INPUT_LIMITS,
-  CONNECTION_ADDRESS_ERROR,
+  DEVICE_IP_ADDRESS_ERROR,
   isValidDeviceTypeColor,
   isValidDeviceTypeIconText,
   isValidConnectionAddress,
+  getDeviceConnectionsValidationError,
 } from "../input-validation";
+import { DEVICE_IP_ADDRESS_LABEL } from "../constants";
 import type { ConfigData } from "../types";
+import { isDeviceTypeIconPreset } from "../device-type-icon-presets";
 import { getAccounts } from "../vault";
+import { validatePersistedVaultState, VaultSchemaError } from "../persisted-vault";
 import { readString } from "../utils";
 import { isUuid } from "../uuid";
 import { ConfigImportError } from "./shared";
+
+export function assertPersistableConfig({ items, customDeviceTypes }: Pick<ConfigData, "items" | "customDeviceTypes">) {
+  try {
+    validatePersistedVaultState({ revision: 0, items, customDeviceTypes, snapshots: [] });
+  } catch (error) {
+    if (error instanceof VaultSchemaError) throw new ConfigImportError(error.message);
+    throw error;
+  }
+}
 
 function assertValidTextField(
   value: string,
@@ -45,6 +58,27 @@ function assertStringFields(
       throw new ConfigImportError(`${label}的“${field}”必须是字符串`);
     }
   });
+}
+
+export function readStructuredDeviceConnections(value: unknown, label: string) {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) throw new ConfigImportError(`${label}的“其他连接地址”必须是数组`);
+  if (value.length > INPUT_LIMITS.additionalConnections) {
+    throw new ConfigImportError(`${label}最多可填写 ${INPUT_LIMITS.additionalConnections} 个其他连接地址`);
+  }
+  const connections = value.map((connection, index) => {
+    const connectionLabel = `${label}的第 ${index + 1} 个其他连接地址`;
+    if (!connection || typeof connection !== "object" || Array.isArray(connection)) {
+      throw new ConfigImportError(`${connectionLabel}必须是对象`);
+    }
+    const record = connection as Record<string, unknown>;
+    assertAllowedFields(record, connectionLabel, ["名称", "地址"]);
+    assertStringFields(record, connectionLabel, ["名称", "地址"]);
+    return { name: readString(record["名称"]), address: readString(record["地址"]) };
+  });
+  const error = getDeviceConnectionsValidationError(connections);
+  if (error) throw new ConfigImportError(`${label}：${error}`);
+  return connections.map(({ name, address }) => ({ name: name.trim(), address: address.trim() }));
 }
 
 export function assertValidConfigNames(items: ConfigData["items"]) {
@@ -102,7 +136,7 @@ export function assertValidConfigFields(config: ConfigData) {
       throw new ConfigImportError(`设备“${deviceName}”的图标文字${deviceIconError ?? "不能超过 2 个字符"}`);
     }
     if (!isValidConnectionAddress(item.ipAddress)) {
-      throw new ConfigImportError(`设备“${deviceName}”的${CONNECTION_ADDRESS_ERROR}`);
+      throw new ConfigImportError(`设备“${deviceName}”的${DEVICE_IP_ADDRESS_ERROR}`);
     }
     getAccounts(item).forEach((account) => {
       const accountName = account.username.trim() || "未命名账号";
@@ -185,6 +219,7 @@ export function assertStructuredConfigIdentities(rawTypes: unknown[]) {
       "设备类型UUID",
       "设备类型",
       "图标文字",
+      "预设图标",
       "颜色",
       "设备",
     ]);
@@ -197,6 +232,9 @@ export function assertStructuredConfigIdentities(rawTypes: unknown[]) {
       "图标文字",
       "颜色",
     ]);
+    if ("预设图标" in typeRecord && !isDeviceTypeIconPreset(typeRecord["预设图标"])) {
+      throw new ConfigImportError(`设备类型“${typeLabel}”包含无效的“预设图标”`);
+    }
     if (typeLabels.has(typeLabel)) {
       throw new ConfigImportError(`设备类型名称重复：${typeLabel}`);
     }
@@ -217,9 +255,9 @@ export function assertStructuredConfigIdentities(rawTypes: unknown[]) {
       }
       const deviceRecord = device as Record<string, unknown>;
       const deviceName = readString(deviceRecord["设备名称"]).trim() || `第 ${deviceIndex + 1} 台设备`;
-      ["IP地址", "设备信息"].forEach((field) => {
+      ["IP地址", "设备信息", "连接地址"].forEach((field) => {
         if (field in deviceRecord) {
-          throw new ConfigImportError(`设备“${deviceName}”包含已废弃字段“${field}”，请改用“连接地址”`);
+          throw new ConfigImportError(`设备“${deviceName}”包含已废弃字段“${field}”，请改用“${DEVICE_IP_ADDRESS_LABEL}”`);
         }
       });
       assertAllowedFields(deviceRecord, `设备“${deviceName}”`, [
@@ -230,7 +268,10 @@ export function assertStructuredConfigIdentities(rawTypes: unknown[]) {
         "账号",
         "资产编号",
         "设备位置",
-        "连接地址",
+        DEVICE_IP_ADDRESS_LABEL,
+        "其他连接地址",
+        "序列号",
+        "品牌型号",
         "设备备注",
         "图标文字",
       ]);
@@ -241,10 +282,17 @@ export function assertStructuredConfigIdentities(rawTypes: unknown[]) {
         "更新时间",
         "资产编号",
         "设备位置",
-        "连接地址",
+        DEVICE_IP_ADDRESS_LABEL,
+        "序列号",
+        "品牌型号",
         "设备备注",
         "图标文字",
       ]);
+      if (!readString(deviceRecord["设备名称"]).trim()) {
+        throw new ConfigImportError(`设备类型“${typeLabel}”下的第 ${deviceIndex + 1} 台设备缺少设备名称`);
+      }
+      assertValidTextField(readString(deviceRecord["序列号"]), `设备“${deviceName}”的序列号`, INPUT_LIMITS.serialNumber);
+      assertValidTextField(readString(deviceRecord["品牌型号"]), `设备“${deviceName}”的品牌型号`, INPUT_LIMITS.model);
       requireImportedUuid(deviceRecord["设备UUID"], `设备“${deviceName}”`, deviceUuids);
       if (readString(deviceRecord["设备类型UUID"], typeUuid).trim().toLowerCase() !== typeUuid) {
         throw new ConfigImportError(`设备“${deviceName}”的设备类型 UUID 不匹配`);

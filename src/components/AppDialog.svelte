@@ -11,12 +11,15 @@
   import SettingsDialog from "./dialogs/SettingsDialog.svelte";
   import VaultPasswordDialog from "./dialogs/VaultPasswordDialog.svelte";
   import type { ActiveDialog, AccountForm, BulkPasswordForm, ConfigTransferFormat, DeviceForm, TypeForm, TypePickerScope, VaultPasswordDialogMode } from "../lib/types";
-  import type { AppDialogActions, AppDialogView } from "../lib/view-models";
+  import type { AppDialogActions, AppDialogView, BulkAccountFields } from "../lib/view-models";
 
   export let activeDialog: ActiveDialog = null;
+  export let returnFocusTarget: HTMLElement | null = null;
   export let typeForm: TypeForm;
-  export let passwordForm: { password: string; reason: string };
+  export let passwordForm: import("../lib/controllers/account-password-types").PasswordUpdateForm;
   export let bulkPasswordForm: BulkPasswordForm;
+  export let bulkAccountFields: BulkAccountFields;
+  export let bulkConfirmationBusy = false;
   export let accountForm: AccountForm;
   export let deviceForm: DeviceForm;
   export let exportConfigFormat: ConfigTransferFormat = "json";
@@ -44,12 +47,13 @@
   export let finishRecoverySetup: () => void;
   export let saveVaultPassword: () => void;
 
+  $: bulkAccountDialog = activeDialog === "bulk-password" || activeDialog === "account-tag" || activeDialog === "delete-accounts";
   $: dialogTitle = activeDialog === "type"
     ? (typeForm.originalLabel ? "编辑设备类型" : "新增设备类型")
     : activeDialog === "password"
       ? "修改密码"
-      : activeDialog === "bulk-password"
-        ? "批量改密"
+      : bulkAccountDialog
+        ? "批量管理账号"
         : activeDialog === "account"
           ? (accountForm.id ? "编辑账号" : "新增账号")
           : activeDialog === "export-config"
@@ -69,23 +73,14 @@
     bulkPasswordAllMatches: view.bulkPasswordAllMatches,
     bulkPasswordSelectedMatches: view.bulkPasswordSelectedMatches,
   };
-  $: dialogDescription = activeDialog === "settings" ? "管理通用设置、数据、安全和应用信息。"
-    : activeDialog === "type" ? "设置类型名称、图标和颜色，便于归类查找。"
-    : activeDialog === "device" ? "设备属性与账号凭据分别管理。"
-    : activeDialog === "account" ? "维护当前设备下的账号、密码和备注。"
-    : activeDialog === "password" ? "保存后，原密码会保留在当前账号的历史记录中。"
-    : activeDialog === "bulk-password" ? "按账号或设备筛选，勾选目标后统一更新密码。"
-    : activeDialog === "export-config" ? "选择配置格式，并将导出文件保存在可信位置。"
-    : "管理资产库的本地启动密码与恢复信息。";
-  $: canClose = activeDialog !== "security-password" || (
+  $: canClose = (!((activeDialog === "account-tag" || activeDialog === "delete-accounts") && bulkConfirmationBusy)) && (activeDialog !== "security-password" || (
     !vaultPasswordBusy
     && !recoveryFileBusy
     && (!recoveryKey || (recoveryFileSaved && recoveryAcknowledged))
-  );
+  ));
   $: bulkPasswordActions = {
     closeOverlays: actions.closeOverlays,
     openGeneratorPanel: actions.openGeneratorPanel,
-    setActiveDialog: actions.setActiveDialog,
     toggleTypePicker: actions.toggleTypePicker,
     setBulkPasswordDeviceType: actions.setBulkPasswordDeviceType,
     clearBulkPasswordFilters: actions.clearBulkPasswordFilters,
@@ -94,17 +89,18 @@
     isBulkPasswordMatchSelected: actions.isBulkPasswordMatchSelected,
     setBulkPasswordMatchesSelected: actions.setBulkPasswordMatchesSelected,
     saveBulkPasswordUpdate: actions.saveBulkPasswordUpdate,
+    previewBulkAccountOperation: actions.previewBulkAccountOperation,
   };
 </script>
 
 {#if activeDialog}
-  {#key activeDialog}
+  {#key bulkAccountDialog ? "bulk-account" : activeDialog}
   <ModalFrame
     title={dialogTitle}
-    description={dialogDescription}
     titleId="business-dialog-title"
     close={actions.closeOverlays}
     {canClose}
+    {returnFocusTarget}
   >
 
       {#if activeDialog === "type"}
@@ -113,15 +109,19 @@
         <PasswordDialog
           bind:passwordForm
           selectedItem={view.selectedItem}
-          selectedAccount={view.selectedAccount}
-          selectedAccountTargets={view.selectedAccountTargets}
+          typeIconPreset={view.selectedTypeIconPreset}
           revealResetToken={view.revealResetToken}
           closeOverlays={actions.closeOverlays}
           openGeneratorPanel={actions.openGeneratorPanel}
           savePasswordUpdate={actions.savePasswordUpdate}
         />
-      {:else if activeDialog === "bulk-password"}
+      {:else if activeDialog === "bulk-password" || activeDialog === "account-tag" || activeDialog === "delete-accounts"}
         <BulkPasswordDialog
+          operation={activeDialog}
+          {canClose}
+          selectOperation={actions.selectBulkAccountOperation}
+          previewAccountOperation={actions.previewBulkAccountOperation}
+          bind:bulkAccountFields
           bind:bulkPasswordForm
           bind:openTypePicker
           bind:bulkTypeSearch

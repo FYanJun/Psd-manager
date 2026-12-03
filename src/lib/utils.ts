@@ -1,3 +1,5 @@
+import type { VaultItem } from "./types";
+
 export function readString(value: unknown, fallback = "") {
   return typeof value === "string" ? value : fallback;
 }
@@ -50,6 +52,14 @@ export function normalizeSearchValue(value: string) {
 
 export function compactSearchValue(value: string) {
   return normalizeSearchValue(value).replace(/[\s._:/\\-]+/g, "");
+}
+
+export function getDeviceMetadataSearchValues(device: Pick<VaultItem, "serialNumber" | "model" | "connections">) {
+  return [
+    device.serialNumber ?? "",
+    device.model ?? "",
+    ...(device.connections ?? []).flatMap(({ name, address }) => [name, address]),
+  ].filter(Boolean);
 }
 
 export function fuzzyContains(source: string, query: string) {

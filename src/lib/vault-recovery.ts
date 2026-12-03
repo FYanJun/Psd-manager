@@ -40,6 +40,9 @@ function canonicalDevice(item: VaultItem) {
     deviceType: item.deviceType,
     deviceTypeUuid: item.deviceTypeUuid,
     assetCode: item.assetCode,
+    serialNumber: item.serialNumber ?? "",
+    model: item.model ?? "",
+    connections: item.connections ?? [],
     location: item.location,
     ipAddress: item.ipAddress,
     notes: item.notes,
@@ -99,7 +102,12 @@ function getEffectiveTypes(types: DeviceTypeMeta[], items: VaultItem[]) {
 
 function typeMap(types: DeviceTypeMeta[], items: VaultItem[]) {
   const map = new Map<string, string>();
-  types.forEach((type) => map.set(type.uuid, JSON.stringify({ label: type.label, iconText: type.iconText, color: type.color })));
+  types.forEach((type) => map.set(type.uuid, JSON.stringify({
+    label: type.label,
+    iconText: type.iconText,
+    iconPreset: type.iconPreset,
+    color: type.color,
+  })));
   items.forEach((item) => {
     if (item.deviceTypeUuid && !map.has(item.deviceTypeUuid)) {
       map.set(item.deviceTypeUuid, JSON.stringify({ label: item.deviceType, iconText: item.iconText, color: "" }));
@@ -299,10 +307,6 @@ export function mergeMissingImportedConfig(
   };
 }
 
-function historyContentKey(entry: PasswordHistory) {
-  return JSON.stringify([entry.password, entry.newPassword, entry.changedAt, entry.reason]);
-}
-
 export function mergeXlsxImportedConfig(
   currentItems: VaultItem[],
   currentTypes: DeviceTypeMeta[],
@@ -332,14 +336,11 @@ export function mergeXlsxImportedConfig(
     const accounts = getAccounts(imported).map((incomingAccount) => {
       const localAccount = localAccounts.find((candidate) => candidate.username.trim() === incomingAccount.username.trim());
       if (!localAccount) return cloneValue(incomingAccount);
-      const localHistoryByContent = new Map(localAccount.history.map((entry) => [historyContentKey(entry), entry]));
       return {
         ...incomingAccount,
         uuid: localAccount.uuid,
-        history: incomingAccount.history.map((entry) => {
-          const matchingHistory = localHistoryByContent.get(historyContentKey(entry));
-          return matchingHistory ? { ...entry, uuid: matchingHistory.uuid } : entry;
-        }),
+        passwordChangedAt: localAccount.passwordChangedAt,
+        history: localAccount.history.map(cloneValue),
       };
     });
     const mapped = mapIncomingType(imported);

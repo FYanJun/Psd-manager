@@ -1,7 +1,6 @@
 <script lang="ts">
   import ClearableInput from "../ClearableInput.svelte";
   import RecoveryFileConfirmation from "../RecoveryFileConfirmation.svelte";
-  import { ShieldCheck } from "@lucide/svelte";
   import type { VaultPasswordDialogMode } from "../../lib/types";
 
   export let mode: VaultPasswordDialogMode = "set";
@@ -23,7 +22,6 @@
   export let close: () => void;
   export let save: () => void;
 
-  $: title = mode === "set" ? "设置启动密码" : mode === "change" ? "修改启动密码" : "关闭启动密码";
   $: submitLabel = mode === "set" ? "启用启动密码" : mode === "change" ? "保存新密码" : "关闭启动密码";
   $: passwordMismatch = mode !== "disable" && newPassword.length > 0 && confirmPassword.length > 0 && newPassword !== confirmPassword;
   $: canSubmit = !busy
@@ -34,10 +32,7 @@
 
 {#if recoveryKey}
   <div class="vault-password-body recovery-key-body">
-    <div class="vault-password-intro">
-      <span class="vault-password-icon" aria-hidden="true"><ShieldCheck size={22} /></span>
-      <p>请立即保存恢复文件。它只生成一次，可在忘记主密码时重置密码。</p>
-    </div>
+    <p class="vault-password-detail">恢复文件只生成一次，可用于重置主密码。</p>
     {#if warning}<p class="vault-password-error" role="alert">{warning}</p>{/if}
     <RecoveryFileConfirmation
       bind:acknowledged={recoveryAcknowledged}
@@ -49,15 +44,10 @@
     />
   </div>
   <footer class="modal-actions recovery-key-actions">
-    <button class="primary-button" type="button" disabled={!recoveryFileSaved || !recoveryAcknowledged} on:click={() => finishRecoverySetup()}>我已保存，完成</button>
+    <button class="primary-button" type="button" disabled={!recoveryFileSaved || !recoveryAcknowledged} on:click={() => finishRecoverySetup()}>完成</button>
   </footer>
 {:else}
   <form id="vault-password-form" class="vault-password-body" on:submit|preventDefault={() => canSubmit && save()}>
-    <div class="vault-password-intro">
-      <span class="vault-password-icon" aria-hidden="true"><ShieldCheck size={22} /></span>
-      <p>{mode === "set" ? "设置后，应用启动和从托盘恢复时需要输入主密码。" : mode === "change" ? "只会重新保护资产库密钥，不会重新加密现有设备和账号数据。" : "关闭后，应用启动时将自动读取本地资产库密钥。"}</p>
-    </div>
-
     {#if mode !== "set"}
       <label class="vault-password-field">
         <span>当前主密码</span>
@@ -68,15 +58,16 @@
     {#if mode !== "disable"}
       <label class="vault-password-field">
         <span>新主密码</span>
-        <ClearableInput bind:value={newPassword} type="password" {revealResetToken} maxlength={256} autocomplete="new-password" ariaLabel="新主密码" />
+        <small id="vault-password-minimum">至少 8 个字符</small>
+        <ClearableInput bind:value={newPassword} type="password" {revealResetToken} maxlength={256} autocomplete="new-password" ariaLabel="新主密码" ariaDescribedBy="vault-password-minimum" />
       </label>
       <label class="vault-password-field">
         <span>确认新主密码</span>
         <ClearableInput bind:value={confirmPassword} type="password" {revealResetToken} maxlength={256} autocomplete="new-password" ariaLabel="确认新主密码" />
       </label>
+    {:else}
+      <p class="vault-password-detail">关闭后，启动应用时无需输入密码。</p>
     {/if}
-
-    <p class="vault-password-hint">主密码至少 8 个字符，不会保存到应用设置中。忘记后可使用恢复文件重置。</p>
     {#if passwordMismatch}<p class="vault-password-error" role="alert">两次输入的新主密码不一致。</p>{/if}
     {#if error}<p class="vault-password-error" role="alert">{error}</p>{/if}
   </form>
@@ -89,17 +80,13 @@
 
 <style>
   .vault-password-body { display: grid; align-content: start; gap: 14px; min-width: 0; min-height: 0; overflow: auto; padding: 20px; }
-  .vault-password-intro { display: flex; align-items: flex-start; gap: 10px; color: var(--text-secondary); font-size: var(--font-size-13); line-height: 1.55; }
-  .vault-password-intro p { margin: 0; }
-  .vault-password-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 8px; color: var(--blue); background: var(--accent-subtle); }
+  .vault-password-detail { margin: 0; color: var(--text-secondary); font-size: var(--font-size-13); line-height: 1.55; }
   .vault-password-field { display: grid; gap: 7px; color: var(--text-strong); font-size: var(--font-size-13); font-weight: var(--weight-bold); }
   .vault-password-body :global(.clearable-input) :global(input) { width: 100%; min-height: 42px; border: 1px solid var(--field-border); border-radius: 8px; padding: 0 11px; outline: 0; color: var(--app-text); background: var(--field); transition: border-color 120ms ease, box-shadow 120ms ease, background 120ms ease; }
   .vault-password-body :global(.clearable-input) :global(input:focus) { border-color: var(--blue); }
-  .vault-password-hint, .vault-password-error { margin: 0; font-size: var(--font-size-12); line-height: 1.5; }
-  .vault-password-hint { color: var(--muted); }
-  .vault-password-error { color: #d45b4f; }
+  .vault-password-field small { color: var(--text-secondary); font-weight: 400; }
+  .vault-password-error { margin: 0; color: var(--danger-panel-text); font-size: var(--font-size-12); line-height: 1.5; }
   .recovery-key-body { gap: 16px; }
-  .recovery-key-body .vault-password-intro { width: min(100%, 500px); }
   .modal-actions .primary-button,
   .modal-actions .secondary-button,
   .modal-actions .danger-button { min-width: 112px; }

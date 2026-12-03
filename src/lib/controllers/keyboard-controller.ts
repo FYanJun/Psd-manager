@@ -61,10 +61,8 @@ export function createKeyboardController(port: KeyboardControllerPort) {
     return true;
   }
 
-  function selectRelativeDevice(direction: 1 | -1) {
-    const state = port.read();
-    if (state.filteredItems.length === 0) return;
-    const currentIndex = state.filteredItems.findIndex((item) => item.id === state.selectedItemId);
+  function selectRelativeDevice(state: KeyboardState, direction: 1 | -1, currentId: number) {
+    const currentIndex = state.filteredItems.findIndex((item) => item.id === currentId);
     const nextIndex = currentIndex === -1
       ? direction === 1 ? 0 : state.filteredItems.length - 1
       : (currentIndex + direction + state.filteredItems.length) % state.filteredItems.length;
@@ -93,17 +91,15 @@ export function createKeyboardController(port: KeyboardControllerPort) {
     }
 
     if (state.pendingConfirmation || state.activeDialog || state.generatorPanelOpen) return;
-    if (!shortcutModifier && !editableTarget && !state.activeDialog && !state.activePopover && !state.generatorPanelOpen) {
-      if (event.key === "ArrowDown") {
+    if (!shortcutModifier && !event.altKey && !event.shiftKey && !state.activePopover && state.filteredItems.length > 0
+      && (event.key === "ArrowUp" || event.key === "ArrowDown") && event.target instanceof HTMLElement) {
+      const row = event.target.closest<HTMLElement>("[data-device-row-id]");
+      if (row || event.target.tagName === "BODY") {
         event.preventDefault();
-        selectRelativeDevice(1);
-        return;
+        const currentId = row ? Number(row.dataset.deviceRowId) : state.selectedItemId;
+        selectRelativeDevice(state, event.key === "ArrowDown" ? 1 : -1, currentId);
       }
-      if (event.key === "ArrowUp") {
-        event.preventDefault();
-        selectRelativeDevice(-1);
-        return;
-      }
+      return;
     }
     if (!shortcutModifier) return;
 

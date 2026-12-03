@@ -2,6 +2,7 @@ import type { DeviceType, DeviceTypeMeta } from "./types";
 
 export const APP_TITLE = "密码管理器";
 export const DEFAULT_ACCOUNT_TAG = "";
+export const DEVICE_IP_ADDRESS_LABEL = "IP 地址";
 
 export const SIDEBAR_DEFAULT_RATIO = 0.15;
 export const SIDEBAR_WIDTH = 224;

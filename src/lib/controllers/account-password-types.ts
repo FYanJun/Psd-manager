@@ -1,4 +1,5 @@
 import type { StatusOperation, StatusReporter } from "../status-presentation";
+import { getAccounts } from "../vault";
 import type { ReportFormValidationError } from "../form-validation";
 import { getSelectedAccountTargets, resolveSelectedAccount } from "../selectors/account-selectors";
 import type {
@@ -19,7 +20,15 @@ import type {
 export type PasswordUpdateForm = {
   password: string;
   reason: string;
+  target: { itemUuid: string; accountUuids: string[] } | null;
 };
+
+export function resolvePasswordUpdateAccounts(item: VaultItem, target: PasswordUpdateForm["target"]): DeviceAccount[] {
+  if (!target || target.itemUuid !== item.uuid) return [];
+  const accountUuids = new Set(target.accountUuids);
+  const accounts = getAccounts(item).filter(account => accountUuids.has(account.uuid));
+  return accounts.length === accountUuids.size ? accounts : [];
+}
 
 export type AccountPasswordState = {
   items: VaultItem[];
@@ -86,11 +95,13 @@ export type AccountPasswordControllerPort = {
   closeGeneratorPanel(restoreDialog?: boolean): void;
 };
 
-export function getAccountSelectionState(state: AccountPasswordState): AccountSelectionState {
+export function getAccountSelectionState(state: AccountPasswordState, accountId?: number): AccountSelectionState {
   const { accounts, selectedAccount } = resolveSelectedAccount(state.selectedItem, state.selectedAccountId);
   return {
     selectedAccounts: accounts,
     selectedAccount,
-    selectedAccountTargets: getSelectedAccountTargets(accounts, selectedAccount, state.selectedAccountIds),
+    selectedAccountTargets: accountId === undefined
+      ? getSelectedAccountTargets(accounts, selectedAccount, state.selectedAccountIds)
+      : accounts.filter(account => account.id === accountId),
   };
 }

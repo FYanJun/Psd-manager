@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { ArrowLeft, KeyRound, UsersRound } from "@lucide/svelte";
+  import IconArrowLeft from "@tabler/icons-svelte/icons/arrow-left";
+  import IconKey from "@tabler/icons-svelte/icons/key";
+  import IconUsers from "@tabler/icons-svelte/icons/users";
   import type { DeviceAccount, VaultItem } from "../../lib/types";
   import type { PasswordGeneratorActions } from "../../lib/view-models";
 
@@ -12,25 +14,25 @@
   export let itemCount: number;
   export let useGeneratedPasswordForCurrentDevice: PasswordGeneratorActions["useGeneratedPasswordForCurrentDevice"];
   export let useGeneratedPasswordForBulkUpdate: PasswordGeneratorActions["useGeneratedPasswordForBulkUpdate"];
+  const fillLabel = "填入密码";
+  $: returnLabel = canUseGeneratorForCurrentAccount ? "返回修改密码" : "返回批量改密";
+  $: FillIcon = canUseGeneratorForCurrentAccount ? IconKey : IconUsers;
+  $: canFill = Boolean(generatedPassword) && (canUseGeneratorForCurrentAccount
+    ? Boolean(selectedItem.id && selectedAccount.id)
+    : itemCount > 0);
 </script>
 
 {#if canUseGeneratorForCurrentAccount || canUseGeneratorForBulkUpdate}
   <footer class="drawer-footer">
-    <button type="button" class="drawer-action secondary-button" aria-label={canUseGeneratorForCurrentAccount ? "返回修改密码" : "返回批量改密"} on:click={() => closeGeneratorPanel()}>
-      <ArrowLeft size={18} aria-hidden="true" />
-      <span>{canUseGeneratorForCurrentAccount ? "返回修改密码" : "返回批量改密"}</span>
+    <button type="button" class="drawer-action secondary-button" aria-label={returnLabel} data-tooltip={returnLabel}
+      on:click={() => closeGeneratorPanel()}>
+      <IconArrowLeft size={18} aria-hidden="true" />
+      <span>{returnLabel}</span>
     </button>
-    {#if canUseGeneratorForCurrentAccount}
-      <button class="drawer-action primary-action" aria-label="填入随机密码" disabled={!generatedPassword || !selectedItem.id || !selectedAccount.id} on:click={() => useGeneratedPasswordForCurrentDevice()}>
-        <KeyRound size={18} />
-        <span>填入密码</span>
-      </button>
-    {/if}
-    {#if canUseGeneratorForBulkUpdate}
-      <button class="drawer-action primary-action" aria-label="填入批量改密" disabled={!generatedPassword || itemCount === 0} on:click={() => useGeneratedPasswordForBulkUpdate()}>
-        <UsersRound size={18} />
-        <span>填入密码</span>
-      </button>
-    {/if}
+    <button type="button" class="drawer-action primary-action" aria-label={fillLabel} data-tooltip={fillLabel}
+      disabled={!canFill} on:click={canUseGeneratorForCurrentAccount ? useGeneratedPasswordForCurrentDevice : useGeneratedPasswordForBulkUpdate}>
+      <svelte:component this={FillIcon} size={18} aria-hidden="true" />
+      <span>{fillLabel}</span>
+    </button>
   </footer>
 {/if}

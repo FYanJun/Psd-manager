@@ -20,8 +20,6 @@ export type OverlayState = {
   popoverPosition: PopoverPosition;
   contextDeviceType: "全部设备" | DeviceType;
   selectedDeviceType: "全部设备" | DeviceType;
-  selectedAccountId: number;
-  selectedAccountIds: number[];
   passwordVisible: boolean;
   visibleHistoryIds: number[];
   openTypePicker: TypePickerScope | null;
@@ -50,6 +48,11 @@ type OverlayControllerPort = {
 
 function isDomElement(target: EventTarget | null): target is Element {
   return typeof Element !== "undefined" && target instanceof Element;
+}
+
+export function getBusinessMenuOrigin(position: PopoverPosition) {
+  return position.reference
+    ?? position.contextElement?.closest<HTMLElement>("button, input, textarea, [tabindex]");
 }
 
 export function isContextMenuControlTarget(target: EventTarget | null) {
@@ -128,8 +131,6 @@ export function createOverlayController(port: OverlayControllerPort) {
     if (!port.hasAccount(id)) return;
     port.selectAccount(id);
     port.write({
-      selectedAccountId: id,
-      selectedAccountIds: [],
       passwordVisible: false,
       visibleHistoryIds: [],
       activeDialog: null,

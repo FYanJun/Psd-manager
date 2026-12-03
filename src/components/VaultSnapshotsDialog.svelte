@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { ArchiveRestore } from "@lucide/svelte";
+  import IconArchiveRestore from "@tabler/icons-svelte/icons/archive-restore";
+  import IconStack2 from "@tabler/icons-svelte/icons/stack-2";
   import ModalFrame from "./ModalFrame.svelte";
   import type { VaultSnapshot } from "../lib/types";
   import { countVaultAccounts } from "../lib/vault";
@@ -16,10 +17,10 @@
 </script>
 
 {#if open}
-  <ModalFrame title="数据快照" description="查看安全快照，必要时恢复先前的设备与账号数据。" titleId="snapshots-title" {close}>
+  <ModalFrame title="数据快照" titleId="snapshots-title" {close}>
       <div class="snapshot-list">
         {#if snapshots.length === 0}
-          <div class="snapshot-empty"><ArchiveRestore size={26} /><strong>暂无安全快照</strong><span>删除或配置导入前会自动保存。</span></div>
+          <div class="snapshot-empty"><IconStack2 size={26} aria-hidden="true" /><strong>暂无快照</strong></div>
         {:else}
           {#each snapshots as snapshot}
             <div class="snapshot-row">
@@ -27,7 +28,7 @@
                 <strong>{snapshot.reason}</strong>
                 <span>{formatSnapshotTime(snapshot.createdAt)} · {snapshot.items.length} 台设备 · {countVaultAccounts(snapshot.items)} 个账号</span>
               </div>
-              <button class="secondary-button" on:click={() => requestRestore(snapshot)}><ArchiveRestore size={16} /><span>恢复</span></button>
+              <button class="secondary-button" on:click={() => requestRestore(snapshot)}><IconArchiveRestore size={16} aria-hidden="true" /><span>恢复</span></button>
             </div>
           {/each}
         {/if}
@@ -70,8 +71,7 @@
     overflow-wrap: anywhere;
   }
 
-  .snapshot-row span,
-  .snapshot-empty span {
+  .snapshot-row span {
     color: var(--text-secondary);
     font-size: var(--font-size-13);
   }

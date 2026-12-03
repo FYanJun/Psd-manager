@@ -1,11 +1,11 @@
 import type { StatusOperation, StatusReporter } from "../status-presentation";
 import type { ReportFormValidationError } from "../form-validation";
 import { fallbackDeviceTypeMeta, typeColorOptions } from "../constants";
+import { getDefaultDeviceTypeIconText, getDeviceTypeIconPreset, isDeviceTypeIconPreset } from "../device-type-icon-presets";
 import {
   getTextInputValidationError,
   INPUT_LIMITS,
   isValidDeviceTypeColor,
-  isValidDeviceTypeIconText,
 } from "../input-validation";
 import { getVisibleDeviceTypeOptions } from "../selectors/device-selectors";
 import type {
@@ -87,7 +87,7 @@ export function createDeviceTypeController(port: DeviceTypeControllerPort) {
   function openAddTypeDialog() {
     port.setActivePopover(null);
     port.write({
-      typeForm: { originalUuid: null, originalLabel: null, label: "", iconText: "", color: "blue" },
+      typeForm: { originalUuid: null, originalLabel: null, label: "", color: "blue" },
     });
     port.setActiveDialog("type");
   }
@@ -109,7 +109,7 @@ export function createDeviceTypeController(port: DeviceTypeControllerPort) {
         originalUuid: typeMeta.uuid,
         originalLabel: deviceType,
         label: typeMeta.label,
-        iconText: typeMeta.iconText,
+        iconPreset: typeMeta.iconPreset,
         color: typeMeta.color,
       },
     });
@@ -214,9 +214,8 @@ export function createDeviceTypeController(port: DeviceTypeControllerPort) {
       reportFieldError("label", `设备类型名称${labelError}`, 5000);
       return false;
     }
-    const iconError = getTextInputValidationError(form.iconText, INPUT_LIMITS.deviceTypeIcon);
-    if (iconError || !isValidDeviceTypeIconText(form.iconText)) {
-      reportFieldError("iconText", `设备类型图标${iconError ?? "不能超过 2 个字符"}`, 5000);
+    if (form.iconPreset !== undefined && !isDeviceTypeIconPreset(form.iconPreset)) {
+      reportFieldError("iconPreset", "请选择有效的预设图标");
       return false;
     }
     if (!isValidDeviceTypeColor(form.color)) {
@@ -243,10 +242,13 @@ export function createDeviceTypeController(port: DeviceTypeControllerPort) {
         port.showStatus("保存失败：待修改的设备类型已不存在", 5000, "", null, { tone: "error", operation: "save" });
         return;
       }
-      const nextIconText = typeForm.iconText.trim() || label.slice(0, 1);
       const changes = [
         { label: "类型名称", from: originalMeta.label, to: label },
-        { label: "图标", from: originalMeta.iconText, to: nextIconText },
+        {
+          label: "图标",
+          from: getDeviceTypeIconPreset(originalMeta.iconPreset)?.label ?? originalMeta.iconText,
+          to: getDeviceTypeIconPreset(typeForm.iconPreset)?.label ?? getDefaultDeviceTypeIconText(label),
+        },
         { label: "颜色", from: formatTypeColor(originalMeta.color), to: formatTypeColor(typeForm.color) },
       ].filter((change) => change.from !== change.to);
       if (changes.length === 0) {
@@ -294,12 +296,14 @@ export function createDeviceTypeController(port: DeviceTypeControllerPort) {
     const nextMeta: DeviceTypeMeta = {
       uuid: originalUuid ?? createUuid(),
       label,
-      iconText: form.iconText.trim() || label.slice(0, 1),
+      iconText: getDefaultDeviceTypeIconText(label),
+      ...(form.iconPreset === undefined ? {} : { iconPreset: form.iconPreset }),
       color: form.color,
     };
     if (originalMeta
       && originalMeta.label === nextMeta.label
       && originalMeta.iconText === nextMeta.iconText
+      && originalMeta.iconPreset === nextMeta.iconPreset
       && originalMeta.color === nextMeta.color) {
       port.showStatus("设备类型没有可保存的修改", undefined, "", null, { tone: "info", operation: "save" });
       return false;

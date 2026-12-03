@@ -1,3 +1,5 @@
+import type { DeviceTypeIconPreset } from "./device-type-icon-presets";
+
 export type DeviceType = string;
 export type ConfigImportMode = "replace" | "add-missing";
 export type ConfirmationSummaryItem = { label: string; value: string };
@@ -11,8 +13,9 @@ export type ConfirmationAccountTarget = { itemUuid: string; accountUuid: string 
 export type SortMode = "updatedDesc" | "nameAsc" | "typeAsc";
 export type DeviceTypeSortMode = "default" | "nameAsc" | "countDesc";
 export type ThemePreference = "system" | "light" | "dark";
-export type ActiveDialog = "device" | "type" | "password" | "account" | "bulk-password" | "export-config" | "snapshots" | "settings" | "security-password" | "backup" | null;
+export type ActiveDialog = "device" | "type" | "password" | "account" | "bulk-password" | "account-tag" | "delete-accounts" | "bulk-management" | "export-config" | "snapshots" | "settings" | "security-password" | "backup" | null;
 export type ActivePopover =
+  | "bulk-management"
   | "type-sort"
   | "device-sort"
   | "device-actions"
@@ -27,6 +30,8 @@ export type EditableContextKind = "search" | "text" | "password" | "number";
 export type ConfirmationAction =
   | "delete-device"
   | "delete-account"
+  | "bulk-delete-devices"
+  | "bulk-delete-accounts"
   | "delete-device-type"
   | "import-config"
   | "update-password"
@@ -34,6 +39,8 @@ export type ConfirmationAction =
   | "restore-history"
   | "restore-snapshot"
   | "save-device"
+  | "bulk-edit-devices"
+  | "bulk-edit-accounts"
   | "save-device-type"
   | "save-account"
   | "save-account-password"
@@ -46,6 +53,9 @@ export type PopoverPosition = {
   contextElement?: Element;
 };
 
+
+export type BulkDeviceEditField = "location" | "model";
+
 export type PendingConfirmation = {
   action: ConfirmationAction;
   title: string;
@@ -55,6 +65,7 @@ export type PendingConfirmation = {
   summaryItems?: ConfirmationSummaryItem[];
   target?: ConfirmationTarget;
   impactItems?: ConfirmationSummaryItem[];
+  affectedAccounts?: string[];
   changes?: ConfirmationChange[];
   importModeSummaries?: Record<ConfigImportMode, ConfirmationSummaryItem[]>;
   importModeDetails?: Record<ConfigImportMode, string>;
@@ -72,6 +83,7 @@ export type PendingConfirmation = {
   deviceTypeUuid?: string;
   snapshotId?: string;
   itemUuid?: string;
+  itemUuids?: string[];
   accountUuid?: string;
   accountUuids?: string[];
   accountTargets?: ConfirmationAccountTarget[];
@@ -80,6 +92,8 @@ export type PendingConfirmation = {
   reasonValue?: string;
   accountDraft?: AccountForm;
   deviceDraft?: DeviceForm;
+  bulkDeviceEdit?: { itemUuids: string[]; field: BulkDeviceEditField; value: string };
+  accountTag?: string;
   typeDraft?: TypeForm;
 };
 
@@ -87,6 +101,7 @@ export type DeviceTypeMeta = {
   uuid: string;
   label: string;
   iconText: string;
+  iconPreset?: DeviceTypeIconPreset;
   color: string;
 };
 
@@ -112,6 +127,8 @@ export type DeviceAccount = {
   history: PasswordHistory[];
 };
 
+export type DeviceConnection = { name: string; address: string };
+
 export type VaultItem = {
   uuid: string;
   id: number;
@@ -120,6 +137,9 @@ export type VaultItem = {
   deviceType: DeviceType;
   deviceTypeUuid: string;
   assetCode: string;
+  serialNumber?: string;
+  model?: string;
+  connections?: DeviceConnection[];
   location: string;
   username: string;
   password: string;
@@ -138,6 +158,9 @@ export type DeviceForm = {
   deviceName: string;
   deviceType: string;
   assetCode: string;
+  serialNumber?: string;
+  model?: string;
+  connections?: DeviceConnection[];
   location: string;
   ipAddress: string;
   notes: string;
@@ -147,7 +170,7 @@ export type TypeForm = {
   originalUuid: string | null;
   originalLabel: string | null;
   label: string;
-  iconText: string;
+  iconPreset?: DeviceTypeIconPreset;
   color: string;
 };
 
@@ -188,6 +211,9 @@ export type BulkPasswordMatch = {
   deviceType: string;
   deviceTag: string;
   ipAddress: string;
+  serialNumber?: string;
+  model?: string;
+  connections?: DeviceConnection[];
   username: string;
   tag: string;
   updatedAt: string;

@@ -1,5 +1,7 @@
 <script lang="ts">
   import { DropdownMenu } from "bits-ui";
+  import { tick } from "svelte";
+  import { getBusinessMenuOrigin } from "../lib/controllers/overlay-controller";
   import type { PopoverPosition } from "../lib/types";
 
   export let position: PopoverPosition;
@@ -23,8 +25,8 @@
 
   function restoreOriginFocus() {
     if (!restoreOrigin) return;
-    const origin = position.reference
-      ?? position.contextElement?.closest<HTMLElement>("button, input, textarea, [tabindex]");
+    const origin = getBusinessMenuOrigin(position);
+    if (document.querySelector(".action-popover")) return;
     const topDialog = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"][data-state="open"]')).pop();
     if (topDialog && (!origin || !topDialog.contains(origin))) return;
     if (origin?.isConnected) origin.focus({ preventScroll: true });
@@ -32,12 +34,12 @@
 
   function restoreFocus(event: Event) {
     event.preventDefault();
-    queueMicrotask(restoreOriginFocus);
+    void tick().then(restoreOriginFocus);
   }
 
 </script>
 
-<DropdownMenu.Root open onOpenChange={(open: boolean) => { if (!open) { close(); queueMicrotask(restoreOriginFocus); } }}>
+<DropdownMenu.Root open onOpenChange={(open: boolean) => { if (!open) { close(); void tick().then(restoreOriginFocus); } }}>
   <DropdownMenu.Content
     bind:ref={contentElement}
     class="action-popover"

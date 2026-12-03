@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { Check, ChevronsUpDown, X } from "@lucide/svelte";
+  import DeviceTypeIcon from "./DeviceTypeIcon.svelte";
+  import IconCheck from "@tabler/icons-svelte/icons/check";
+  import IconSelector from "@tabler/icons-svelte/icons/selector";
+  import IconX from "@tabler/icons-svelte/icons/x";
   import { Combobox } from "bits-ui";
   import { preferAvailableSide } from "../lib/floating-side";
   let popoverSide: "top" | "bottom" = "bottom";
@@ -82,7 +85,9 @@
   >
     <div class="type-combo-trigger" bind:this={anchorElement} use:preferAvailableSide={{ anchor: anchorElement, preferredHeight: 220, padding: 8, offset: 8, onSide: side => { popoverSide = side; } }}>
       {#if selectedMeta}
-        <span class={`type-combo-icon ${typeColorClass(selectedMeta.color)}`} style={typeColorStyle(selectedMeta.color)}>{selectedMeta.iconText}</span>
+        <span class={`type-combo-icon ${typeColorClass(selectedMeta.color)}`} style={typeColorStyle(selectedMeta.color)}>
+          <DeviceTypeIcon preset={selectedMeta.iconPreset} text={selectedMeta.iconText} />
+        </span>
       {/if}
       <span class="type-combo-copy type-combo-input-surface">
         {#if inkPulseKey > 0}
@@ -108,10 +113,10 @@
         {#if showCount && selectedMeta?.count !== undefined}<small>{selectedMeta.count} 台设备</small>{/if}
       </span>
       {#if open && search}
-        <button type="button" class="type-combo-clear" aria-label="清空输入" onclick={clearSearch}><X size={15} /></button>
+        <button type="button" class="type-combo-clear" aria-label="清空输入" onclick={clearSearch}><IconX size={15} aria-hidden="true" /></button>
       {/if}
       <Combobox.Trigger class="type-combo-toggle" aria-label={ariaLabel} aria-expanded={open} aria-controls={optionsId}>
-        <ChevronsUpDown size={18} aria-hidden="true" />
+        <IconSelector size={18} aria-hidden="true" />
       </Combobox.Trigger>
     </div>
     <Combobox.Portal>
@@ -133,12 +138,14 @@
           {#each options as type (type.uuid)}
             <Combobox.Item class="type-combo-option" value={type.label} label={type.label}>
               {#snippet children({ selected })}
-                <span class={`type-combo-icon ${typeColorClass(type.color)}`} style={typeColorStyle(type.color)}>{type.iconText}</span>
+                <span class={`type-combo-icon ${typeColorClass(type.color)}`} style={typeColorStyle(type.color)}>
+                  <DeviceTypeIcon preset={type.iconPreset} text={type.iconText} />
+                </span>
                 <span class="type-combo-copy">
                   <strong>{type.label}</strong>
                   {#if showCount && type.count !== undefined}<small>{type.count} 台设备</small>{/if}
                 </span>
-                <span class="type-combo-check" aria-hidden="true">{#if selected}<Check size={16} />{/if}</span>
+                <span class="type-combo-check" aria-hidden="true">{#if selected}<IconCheck size={16} aria-hidden="true" />{/if}</span>
               {/snippet}
             </Combobox.Item>
           {/each}

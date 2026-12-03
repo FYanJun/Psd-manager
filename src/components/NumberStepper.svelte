@@ -1,13 +1,16 @@
 <script lang="ts">
-  import { Minus, Plus } from "@lucide/svelte";
-  import ClearableInput from "../ClearableInput.svelte";
+  import IconMinus from "@tabler/icons-svelte/icons/minus";
+  import IconPlus from "@tabler/icons-svelte/icons/plus";
+  import ClearableInput from "./ClearableInput.svelte";
 
+  export let inputId: string | undefined = undefined;
   export let label: string;
   export let value: number | string;
   export let current: number;
   export let min: number;
   export let max: number;
   export let disabled = false;
+  export let allowEmpty = false;
   export let onInput: (value: string) => void;
   export let onStep: (value: number) => void;
   export let onBlur: () => void = () => {};
@@ -22,11 +25,11 @@
 
 <div class="number-stepper" role="group" aria-label={label}>
   <button type="button" aria-label={`减少${label}`}
-    disabled={disabled || current <= min} on:click={() => step(-1)}><Minus size={16} aria-hidden="true" /></button>
-  <ClearableInput type="number" {min} {max} {value} {disabled} clearable={false}
-    fallbackValue={current} ariaLabel={label} onValueChange={onInput} {onBlur} {onKeydown} />
+    disabled={disabled || current <= min} on:click={() => step(-1)}><IconMinus size={16} aria-hidden="true" /></button>
+  <ClearableInput id={inputId} type="number" {min} {max} {value} {disabled} clearable={false}
+    fallbackValue={allowEmpty ? undefined : current} ariaLabel={label} onValueChange={onInput} {onBlur} {onKeydown} />
   <button type="button" aria-label={`增加${label}`}
-    disabled={disabled || current >= max} on:click={() => step(1)}><Plus size={16} aria-hidden="true" /></button>
+    disabled={disabled || current >= max} on:click={() => step(1)}><IconPlus size={16} aria-hidden="true" /></button>
 </div>
 
 <style>

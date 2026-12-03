@@ -83,7 +83,6 @@ html[data-theme="dark"] {
   --warning-fill: #393123;
   --warning-border: #806e4d;
   --strength-weak: #e8bc9d;
-  --generator-text: #cdc0ed;
   --checkbox-border: #8f9aa5;
   --drawer-overlay: rgba(8, 10, 14, 0.58);
   --tooltip-text: #e6e8ec;
@@ -179,7 +178,6 @@ html[data-theme="dark"] {
     --warning-fill: #393123;
     --warning-border: #806e4d;
     --strength-weak: #e8bc9d;
-    --generator-text: #cdc0ed;
     --checkbox-border: #8f9aa5;
     --drawer-overlay: rgba(8, 10, 14, 0.58);
     --tooltip-text: #e6e8ec;
@@ -226,8 +224,6 @@ html[data-theme="system"] .sidebar {
   color: var(--app-text);
 }
 
-html[data-theme="dark"] .pane-kicker,
-html[data-theme="system"] .pane-kicker,
 html[data-theme="dark"] .type-count,
 html[data-theme="system"] .type-count {
   color: var(--text-secondary);
@@ -309,8 +305,6 @@ html[data-theme="system"] .item-row:hover:not(.selected) {
   background: var(--control-hover);
 }
 
-html[data-theme="dark"] .pane-kicker,
-html[data-theme="system"] .pane-kicker,
 html[data-theme="dark"] .item-secondary small,
 html[data-theme="system"] .item-secondary small,
 html[data-theme="dark"] .muted,
@@ -323,9 +317,7 @@ html[data-theme="system"] .item-primary strong,
 html[data-theme="dark"] .detail-header-copy h1,
 html[data-theme="system"] .detail-header-copy h1,
 html[data-theme="dark"] .account-list strong,
-html[data-theme="system"] .account-list strong,
-html[data-theme="dark"] .empty-list strong,
-html[data-theme="system"] .empty-list strong {
+html[data-theme="system"] .account-list strong {
   color: var(--text-strong);
 }
 
@@ -340,9 +332,7 @@ html[data-theme="system"] .list-context small {
 html[data-theme="dark"] .list-context,
 html[data-theme="system"] .list-context,
 html[data-theme="dark"] .item-secondary small,
-html[data-theme="system"] .item-secondary small,
-html[data-theme="dark"] .empty-list,
-html[data-theme="system"] .empty-list {
+html[data-theme="system"] .item-secondary small {
   color: var(--text-secondary);
 }
 
@@ -398,8 +388,6 @@ html[data-theme="system"] .settings-nav button.active {
   color: var(--text-strong);
 }
 
-html[data-theme="dark"] .settings-heading,
-html[data-theme="system"] .settings-heading,
 html[data-theme="dark"] .settings-footer,
 html[data-theme="system"] .settings-footer,
 html[data-theme="dark"] .modal-header,
@@ -414,8 +402,6 @@ html[data-theme="system"] .settings-about-list dd {
   color: var(--app-text);
 }
 
-html[data-theme="dark"] .settings-heading p,
-html[data-theme="system"] .settings-heading p,
 html[data-theme="dark"] .settings-switch-row small,
 html[data-theme="system"] .settings-switch-row small,
 html[data-theme="dark"] .settings-about-list dt,
@@ -478,8 +464,6 @@ html[data-theme="dark"] .form-control,
 html[data-theme="system"] .form-control,
 html[data-theme="dark"] .readonly-field,
 html[data-theme="system"] .readonly-field,
-html[data-theme="dark"] .type-editor-fields label,
-html[data-theme="system"] .type-editor-fields label,
 html[data-theme="dark"] .confirmation-body strong,
 html[data-theme="system"] .confirmation-body strong,
 html[data-theme="dark"] .confirmation-summary strong,
@@ -489,12 +473,10 @@ html[data-theme="system"] .format-choice-list strong {
   color: var(--app-text);
 }
 
-html[data-theme="dark"] .form-grid input,
-html[data-theme="system"] .form-grid input,
+html[data-theme="dark"] .form-grid input:where(:not([type="color"])),
+html[data-theme="system"] .form-grid input:where(:not([type="color"])),
 html[data-theme="dark"] .form-grid textarea,
 html[data-theme="system"] .form-grid textarea,
-html[data-theme="dark"] .type-editor-fields input,
-html[data-theme="system"] .type-editor-fields input,
 html[data-theme="dark"] .type-combo-trigger,
 html[data-theme="system"] .type-combo-trigger,
 html[data-theme="dark"] .type-combo-list button,
@@ -519,8 +501,6 @@ html[data-theme="system"] .type-combo-empty-state {
   background: var(--surface-subtle);
 }
 
-html[data-theme="dark"] .type-preview-card,
-html[data-theme="system"] .type-preview-card,
 html[data-theme="dark"] .format-choice-list button,
 html[data-theme="system"] .format-choice-list button,
 html[data-theme="dark"] .confirmation-summary span,
@@ -528,11 +508,6 @@ html[data-theme="system"] .confirmation-summary span {
   border-color: var(--field-border);
   color: var(--app-text);
   background: var(--surface-muted);
-}
-
-html[data-theme="dark"] .type-preview-card,
-html[data-theme="system"] .type-preview-card {
-  background: var(--surface-subtle);
 }
 
 html[data-theme="dark"] .color-swatch-button,
@@ -682,8 +657,6 @@ html[data-theme="system"] .detail-actions .update-password-action:not(:disabled)
 
 html[data-theme="dark"] .detail-header-copy h1,
 html[data-theme="system"] .detail-header-copy h1,
-html[data-theme="dark"] .breadcrumb,
-html[data-theme="system"] .breadcrumb,
 html[data-theme="dark"] .detail-empty-state h1,
 html[data-theme="system"] .detail-empty-state h1,
 html[data-theme="dark"] .device-info-item p,
@@ -701,16 +674,8 @@ html[data-theme="system"] .history-row strong {
   color: var(--text-strong);
 }
 
-html[data-theme="dark"] .device-type-badge,
-html[data-theme="system"] .device-type-badge {
-  color: var(--text-secondary);
-  background: var(--surface-subtle);
-}
-
 html[data-theme="dark"] .detail-header-copy h1,
 html[data-theme="system"] .detail-header-copy h1,
-html[data-theme="dark"] .breadcrumb,
-html[data-theme="system"] .breadcrumb,
 html[data-theme="dark"] .device-info-item p,
 html[data-theme="system"] .device-info-item p,
 html[data-theme="dark"] .field-row p,
@@ -811,11 +776,6 @@ html[data-theme="system"] .account-checkbox:not(.checked) {
   background: var(--field);
 }
 
-html[data-theme="dark"] .generator-result span,
-html[data-theme="system"] .generator-result span {
-  color: var(--generator-text, #b9aaff);
-}
-
 html[data-theme="dark"] .number-control input:disabled,
 html[data-theme="system"] .number-control input:disabled,
 html[data-theme="dark"] .text-control input:disabled,
@@ -856,8 +816,6 @@ html[data-theme="system"] .vault-storage-icon.error {
    inherited text is not enough when a child rule defines a light-theme color. */
 html[data-theme="dark"] .type-combo-copy strong,
 html[data-theme="system"] .type-combo-copy strong,
-html[data-theme="dark"] .type-preview-card strong,
-html[data-theme="system"] .type-preview-card strong,
 html[data-theme="dark"] .password-target-card strong,
 html[data-theme="system"] .password-target-card strong,
 html[data-theme="dark"] .format-choice-list strong,
@@ -869,8 +827,8 @@ html[data-theme="system"] .confirmation-summary strong {
   color: var(--text-strong);
 }
 
-html[data-theme="dark"] .type-combo-trigger svg,
-html[data-theme="system"] .type-combo-trigger svg {
+html[data-theme="dark"] .type-combo-trigger :is(.type-combo-toggle, .type-combo-clear) svg,
+html[data-theme="system"] .type-combo-trigger :is(.type-combo-toggle, .type-combo-clear) svg {
   color: var(--text-secondary);
 }
 
@@ -882,8 +840,6 @@ html[data-theme="system"] select option {
 
 /* Keep selected controls distinct from their dark surfaces. The same
    variables fall back to the light-theme values when system mode is light. */
-html[data-theme="dark"] .settings-segmented button.active,
-html[data-theme="system"] .settings-segmented button.active,
 html[data-theme="dark"] .type-combo-list button.selected,
 html[data-theme="system"] .type-combo-list button.selected,
 html[data-theme="dark"] .color-swatch-button.selected,

@@ -1,5 +1,6 @@
 import type { StatusOperation, StatusReporter } from "../status-presentation";
 import { ensureDeviceTypeMetadata } from "../device-type-meta";
+import { assertPersistableConfig } from "../config/validation";
 import { getConfigDiffSummary, mergeMissingImportedConfig, mergeXlsxImportedConfig } from "../vault-recovery";
 import type { ConfigData, ConfigDiffSummary, ConfigTransferFormat, ConfigImportMode, DeviceTypeMeta, VaultItem } from "../types";
 
@@ -39,6 +40,9 @@ export function createConfigImportController(port: ConfigImportPort) {
       return false;
     }
 
+    const normalized = ensureDeviceTypeMetadata(nextConfig.items, nextConfig.customDeviceTypes);
+    assertPersistableConfig(normalized);
+
     const modeLabel = format === "xlsx" ? "按设备选择覆盖" : mode === "replace" ? "全部覆盖" : "仅新增";
     const snapshot = await port.createSafetySnapshot(`${modeLabel}导入 ${format.toUpperCase()} 配置前`);
     if (!snapshot) return false;
@@ -48,7 +52,6 @@ export function createConfigImportController(port: ConfigImportPort) {
       return false;
     }
 
-    const normalized = ensureDeviceTypeMetadata(nextConfig.items, nextConfig.customDeviceTypes);
     const nextItems = normalized.items;
     port.write({
       items: nextItems,

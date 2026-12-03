@@ -1,8 +1,13 @@
 <script lang="ts">
-  import { Copy, KeyRound, Pencil, SearchX, Server, ServerCog } from "@lucide/svelte";
+  import IconCopy from "@tabler/icons-svelte/icons/copy";
+  import IconKey from "@tabler/icons-svelte/icons/key";
+  import IconPencil from "@tabler/icons-svelte/icons/pencil";
+  import IconZoomCancel from "@tabler/icons-svelte/icons/zoom-cancel";
+  import IconServer from "@tabler/icons-svelte/icons/server";
   import AccountDetail from "./device-detail/AccountDetail.svelte";
   import AccountList from "./device-detail/AccountList.svelte";
   import DeviceInfoCard from "./device-detail/DeviceInfoCard.svelte";
+  import DeviceTypeIcon from "./DeviceTypeIcon.svelte";
   import type { DeviceAccount, PasswordHistory, VaultItem } from "../lib/types";
   import type { DeviceDetailActions, DeviceDetailModel } from "../lib/view-models";
   import { iconColorStyle } from "../lib/color";
@@ -58,12 +63,15 @@
 
   let hasSelectedDevice: boolean;
   let hasDevices: boolean;
+  let hasDeviceTypes: boolean;
   let searchQuery: string;
   let selectedItem: VaultItem;
   let selectedAccounts: DeviceAccount[];
   let selectedAccount: DeviceAccount;
   let selectedAccountIds: number[];
   let selectedAccountTargetCount: number;
+  $: editAccountLabel = selectedAccountTargetCount === 1 ? "编辑账号"
+    : selectedAccountTargetCount > 1 ? "编辑账号前请只选择一个账号" : "请先新增账号";
   let copyableAccountTargetCount: number;
   let canDeleteSelectedAccountTargets: boolean;
   let sortedHistory: PasswordHistory[];
@@ -89,7 +97,7 @@
   let clearSearch: DeviceDetailActions["clearSearch"];
   let openAddDeviceDialog: DeviceDetailActions["openAddDeviceDialog"];
 
-  $: ({ hasSelectedDevice, hasDevices, searchQuery, selectedItem, selectedAccounts, selectedAccount,
+  $: ({ hasSelectedDevice, hasDevices, hasDeviceTypes, searchQuery, selectedItem, selectedAccounts, selectedAccount,
     selectedAccountIds, selectedAccountTargetCount, copyableAccountTargetCount,
     canDeleteSelectedAccountTargets, sortedHistory, historySortDesc, visibleHistoryIds,
     passwordStrength } = model);
@@ -101,12 +109,12 @@
 
 </script>
 
-<section class="detail-pane" aria-label="设备详情" on:contextmenu={openDetailBlankContextMenu}>
+<section class="detail-pane" class:no-device={!hasSelectedDevice} aria-label="设备详情" on:contextmenu={openDetailBlankContextMenu}>
   {#if hasSelectedDevice}
     <div class="detail-topline" use:fitDetailActions>
       <div class="detail-header-identity">
         <span class={`detail-icon ${selectedItem.iconClass}`} style={iconColorStyle(selectedItem.iconClass)}>
-          {selectedItem.iconText}
+          <DeviceTypeIcon preset={model.selectedTypeIconPreset} text={selectedItem.iconText} />
         </span>
         <div class="detail-header-copy">
           <h1>{selectedItem.deviceName}</h1>
@@ -118,15 +126,15 @@
       </div>
       <div class="detail-actions">
         <button class="tool-button update-password-action" aria-label={selectedAccountTargetCount > 0 ? "更新密码" : "请先新增账号"} data-tooltip-reason="true" data-tooltip={selectedAccountTargetCount > 0 ? "更新密码" : "请先新增账号"} disabled={selectedAccountTargetCount === 0} on:click={() => openPasswordDialog()}>
-          <KeyRound size={19} />
+          <IconKey size={19} aria-hidden="true" />
           <span>{selectedAccountTargetCount > 1 ? `更新 ${selectedAccountTargetCount} 个` : "更新密码"}</span>
         </button>
         <button class="tool-button detail-copy-action" aria-label={copyableAccountTargetCount > 0 ? "复制账号密码" : selectedAccountTargetCount > 0 ? "所选账号未设置密码" : "请先新增账号"} data-tooltip-reason="true" data-tooltip={copyableAccountTargetCount > 0 ? "复制账号密码" : selectedAccountTargetCount > 0 ? "所选账号未设置密码" : "请先新增账号"} disabled={copyableAccountTargetCount === 0} on:click={() => copySelectedAccountInfo()}>
-          <Copy size={20} />
+          <IconCopy size={20} aria-hidden="true" />
           <span>{copyableAccountTargetCount > 1 ? `复制 ${copyableAccountTargetCount} 个` : "复制账号密码"}</span>
         </button>
-        <button class="tool-button detail-edit-action" aria-label={selectedAccountTargetCount > 0 ? "编辑账号" : "请先新增账号"} data-tooltip-reason="true" data-tooltip={selectedAccountTargetCount > 0 ? "编辑账号" : "请先新增账号"} disabled={selectedAccountTargetCount === 0} on:click={() => openEditAccountDialog()}>
-          <Pencil size={20} />
+        <button class="tool-button detail-edit-action" aria-label={editAccountLabel} data-tooltip-reason="true" data-tooltip={editAccountLabel} disabled={selectedAccountTargetCount !== 1} on:click={() => openEditAccountDialog()}>
+          <IconPencil size={20} aria-hidden="true" />
           <span>编辑账号</span>
         </button>
       </div>
@@ -166,28 +174,29 @@
       />
     </Tabs.Root>
   {:else}
-    <div class="detail-topline">
-      <div class="breadcrumb" aria-label="当前详情设备类型">
-        <span class="device-type-badge"><ServerCog size={16} /></span>
-        <span>设备账号</span>
-      </div>
-    </div>
-
+    {@const hasSearch = Boolean(searchQuery.trim())}
     <div class="detail-empty-state">
-      <span class="empty-state-icon">
-        {#if searchQuery.trim()}
-          <SearchX size={34} />
+      <span class="empty-state-icon" aria-hidden="true">
+        {#if hasSearch}
+          <IconZoomCancel size={34} aria-hidden="true" />
         {:else}
-          <Server size={34} />
+          <IconServer size={34} aria-hidden="true" />
         {/if}
       </span>
-      <h1>{searchQuery.trim() ? "没有匹配的设备资产" : hasDevices ? "当前类型暂无设备" : "资产库还是空的"}</h1>
-      <p>{searchQuery.trim() ? "当前搜索会匹配设备名、连接地址、资产编号和位置。清空搜索后可以回到全部设备。" : hasDevices ? "可以在当前类型下新增设备，或切换到其他设备类型。" : "新增第一台设备资产后，账号、当前密码和旧密码记录会在这里集中管理。"}</p>
+      {#if hasSearch}
+        <h1>没有匹配的设备资产</h1>
+      {:else if !hasDeviceTypes}
+        <h1>资产库为空</h1>
+      {:else if hasDevices}
+        <h1>当前类型暂无设备</h1>
+      {:else}
+        <h1>暂无设备</h1>
+      {/if}
       <div class="empty-state-actions">
-        {#if searchQuery.trim()}
-          <button class="secondary-button" on:click={() => clearSearch()}>清空搜索</button>
+        {#if hasSearch}
+          <button class="primary-button" on:click={() => clearSearch()}>清空搜索</button>
         {/if}
-        <button class="primary-button" on:click={() => openAddDeviceDialog()}>新增设备</button>
+        <button class:primary-button={!hasSearch} class:secondary-button={hasSearch} on:click={() => openAddDeviceDialog()}>{!hasDeviceTypes ? "新增设备类型" : hasDevices ? "新增设备" : "新增第一台设备"}</button>
       </div>
     </div>
   {/if}

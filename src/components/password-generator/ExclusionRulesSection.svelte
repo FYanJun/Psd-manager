@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { ListX } from "@lucide/svelte";
   import ClearableInput from "../ClearableInput.svelte";
   import { INPUT_LIMITS, sanitizePasswordInput } from "../../lib/input-validation";
   import type { PasswordGeneratorActions } from "../../lib/view-models";
@@ -12,10 +11,7 @@
 </script>
 
 <section class="drawer-section">
-  <div class="drawer-section-title">
-    <ListX size={20} />
-    <h3>排除哪些字符</h3>
-  </div>
+  <h3>排除规则</h3>
 
   <div class="switch-list">
     <label><input type="checkbox" bind:checked={excludeSimilar} on:change={generatePassword} /> 排除易混字符 0 O 1 I l</label>
@@ -24,6 +20,6 @@
 
   <label class="text-control">
     <span>额外排除字符</span>
-    <ClearableInput value={excludedCharacters} placeholder="例如：@ / \\ &quot;" maxlength={INPUT_LIMITS.generatorCharacters} transformValue={sanitizePasswordInput} onValueChange={setExcludedCharacters} />
+    <ClearableInput value={excludedCharacters} maxlength={INPUT_LIMITS.generatorCharacters} transformValue={sanitizePasswordInput} onValueChange={setExcludedCharacters} />
   </label>
 </section>

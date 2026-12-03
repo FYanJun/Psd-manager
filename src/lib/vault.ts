@@ -1,6 +1,6 @@
 import { DEFAULT_ACCOUNT_TAG, fallbackDeviceTypeMeta } from "./constants";
 import type { AccountForm, DeviceAccount, DeviceForm, DeviceTypeMeta, PasswordHistory, VaultItem } from "./types";
-import { compactSearchValue, formatDateTime, normalizeSearchValue, parseDateTimeValue, readNumber, readString } from "./utils";
+import { compactSearchValue, formatDateTime, getDeviceMetadataSearchValues, normalizeSearchValue, parseDateTimeValue, readNumber, readString } from "./utils";
 import { createUuid, isUuid, normalizeUuid } from "./uuid";
 import { isHexColor } from "./color";
 
@@ -14,6 +14,7 @@ type SearchFields = {
   compactIpAddress: string;
   compactAssetCode: string;
   compactLocation: string;
+  extra: { text: string; compact: string }[];
 };
 const searchFieldsCache = new WeakMap<VaultItem, SearchFields>();
 
@@ -133,6 +134,9 @@ function normalizeVaultItem(value: unknown, index: number): VaultItem {
     deviceType,
     deviceTypeUuid: readString(item.deviceTypeUuid),
     assetCode: readString(item.assetCode),
+    ...(item.serialNumber ? { serialNumber: item.serialNumber } : {}),
+    ...(item.model ? { model: item.model } : {}),
+    ...(item.connections?.length ? { connections: item.connections.map(connection => ({ ...connection })) } : {}),
     location: readString(item.location),
     username: readString(item.username),
     password: readString(item.password),
@@ -237,6 +241,7 @@ function getSearchFields(item: VaultItem): SearchFields {
     compactIpAddress: compactSearchValue(ipAddress),
     compactAssetCode: compactSearchValue(assetCode),
     compactLocation: compactSearchValue(location),
+    extra: getDeviceMetadataSearchValues(item).map(value => ({ text: normalizeSearchValue(value), compact: compactSearchValue(value) })),
   };
   searchFieldsCache.set(item, searchFields);
   return searchFields;
@@ -256,6 +261,7 @@ export function getVaultItemSearchScore(item: VaultItem, query: string) {
     ipAddressStrength ? ipAddressStrength * 100 + 3 : 0,
     assetCodeStrength ? assetCodeStrength * 100 + 2 : 0,
     locationStrength ? locationStrength * 100 + 1 : 0,
+    ...fields.extra.map(({ text, compact }) => getSearchMatchStrength(text, compact, normalizedQuery, compactQuery) * 100),
   );
 }
 

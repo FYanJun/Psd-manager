@@ -10,8 +10,8 @@
 }
 
 :where(h1, h2, h3, h4, h5, h6, [role="heading"],
-  .empty-list strong, .account-empty-state strong, .settings-action-copy strong,
-  .confirmation-warning-copy > strong, .confirmation-target-copy > strong,
+  .account-empty-state strong, .settings-action-row strong,
+  .confirmation-target-copy > strong,
   .confirmation-recovery strong, .confirmation-body > strong,
   .vault-directory > strong, #vault-storage-confirm-title) {
   text-wrap: balance;
@@ -28,13 +28,13 @@
   background-color: var(--surface-step-1);
 }
 
-:where(.field-group, .history-section, .account-list, .type-preview-card,
+:where(.field-group, .history-section, .account-list,
   .type-combo-empty-state, .export-config-note) {
   border-color: transparent !important;
   background-color: var(--surface-step-1);
 }
 
-:where(.form-grid input, .form-grid textarea, .type-editor-fields input, .bulk-cascade-popover .clearable-input input, .settings-auto-lock-config > input,
+:where(.form-grid input:not([type="color"]), .form-grid textarea, .bulk-cascade-popover .clearable-input input,
   .vault-password-body input, .vault-lock-card input, .vault-lock-card textarea,
   .type-combo-trigger, .type-combo-option):focus {
   outline: 0 !important;
@@ -137,7 +137,7 @@
 
 :where(.item-row.selected, .quick-lengths button.selected,
   .menu-item.selected, [role="menuitemradio"][aria-checked="true"],
-  .settings-segmented-option[data-state="checked"], .account-row.selected,
+  .segmented-option[data-state="checked"], .account-row.selected,
   .format-choice-list button.selected, .import-mode-control button.selected,
   .bulk-cascade-modes button[aria-pressed="true"]) {
   --button-selected-fill: var(--selection-fill);
@@ -153,7 +153,7 @@
 
 :where(.item-row.selected, .device-type-row.selected, .settings-nav button.active,
   .menu-item.selected, [role="menuitemradio"][aria-checked="true"],
-  .quick-lengths button.selected, .settings-segmented-option[data-state="checked"],
+  .quick-lengths button.selected, .segmented-option[data-state="checked"],
   .account-row.selected, .format-choice-list button.selected,
   .import-mode-control button.selected, .bulk-cascade-modes button[aria-pressed="true"]) {
   --button-hover-fill: color-mix(in oklch, var(--button-selected-fill) 90%, var(--blue));
@@ -199,8 +199,8 @@ button:where(:not(:disabled):not(.danger-button):not(.tool-button.accent):not(.d
   font-weight: var(--weight-semibold);
 }
 
-.bulk-password-form .bulk-selection-actions .compact-button,
-.modal:has(.bulk-password-form) .modal-actions .secondary-button {
+.bulk-operation-form .bulk-selection-actions .compact-button,
+.modal:has(.bulk-operation-form) .modal-actions .secondary-button {
   --button-hover-fill: var(--surface-subtle);
   --button-pressed-fill: var(--field);
   border-color: var(--field-border) !important;
@@ -209,14 +209,14 @@ button:where(:not(:disabled):not(.danger-button):not(.tool-button.accent):not(.d
 }
 
 .random-password-button:not(:disabled):hover,
-.bulk-password-form .bulk-selection-actions .compact-button:not(:disabled):hover,
-.modal:has(.bulk-password-form) .modal-actions .secondary-button:not(:disabled):hover {
+.bulk-operation-form .bulk-selection-actions .compact-button:not(:disabled):hover,
+.modal:has(.bulk-operation-form) .modal-actions .secondary-button:not(:disabled):hover {
   background-color: var(--button-hover-fill);
 }
 
 .random-password-button:not(:disabled):active,
-.bulk-password-form .bulk-selection-actions .compact-button:not(:disabled):active,
-.modal:has(.bulk-password-form) .modal-actions .secondary-button:not(:disabled):active {
+.bulk-operation-form .bulk-selection-actions .compact-button:not(:disabled):active,
+.modal:has(.bulk-operation-form) .modal-actions .secondary-button:not(:disabled):active {
   background-color: var(--button-pressed-fill);
 }
 

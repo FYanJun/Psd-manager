@@ -1,4 +1,5 @@
 import { ConfigImportError, formatConfigSummary, getConfigSummary, parseConfigContentWithFallback } from "./config";
+import { assertPersistableConfig } from "./config/validation";
 import { findXlsxDeviceConflicts, formatConfigDiffCount, getConfigDiffSummary, mergeMissingImportedConfig } from "./vault-recovery";
 import type { ConfigData, ConfigFormat, ConfigTransferFormat, DeviceTypeMeta, PendingConfirmation, VaultItem } from "./types";
 
@@ -32,7 +33,9 @@ export function prepareConfigImportData(
       state.customDeviceTypes,
       config,
     );
+    assertPersistableConfig(mergedConfig);
   } catch (error) {
+    mergedConfig = null;
     addMissingError = error instanceof ConfigImportError
       ? error.message
       : error instanceof Error && error.message
@@ -88,8 +91,9 @@ function prepareXlsxConfigImport(
   const confirmation: PendingConfirmation = {
     action: "import-config",
     title: "导入 Excel 工作簿",
-    message: `Excel 工作簿已校验：${config.items.length} 台设备、${summary.accountCount} 个账号、${summary.historyCount} 条密码历史。`,
-    detail: "新设备会直接添加。设备类型和设备名称均相同的项目会列在下方；勾选即以工作簿整台替换，未勾选则保留本地设备。整台替换会删除本地该设备中未列在工作簿里的账号。",
+    message: `Excel 工作簿已校验：${config.items.length} 台设备、${summary.accountCount} 个账号。`,
+    detail: "新设备会直接添加。设备类型和设备名称均相同的设备会列在下方。勾选后以工作簿整台替换，工作簿未填写的设备信息、账号和其他连接地址会被清除。"
+      + "同名账号保留本地密码历史。未勾选的设备保留本地数据。",
     confirmLabel: "导入工作簿",
     xlsxImport: true,
     xlsxDeviceConflicts: conflicts,
@@ -98,7 +102,6 @@ function prepareXlsxConfigImport(
       { label: "新增设备", value: `${config.items.length - conflicts.length} 台` },
       { label: "同名待选", value: `${conflicts.length} 台` },
       { label: "工作簿账号", value: `${summary.accountCount} 个` },
-      { label: "密码历史", value: `${summary.historyCount} 条` },
     ],
   };
   return { config, format: "xlsx" as const, confirmation };
