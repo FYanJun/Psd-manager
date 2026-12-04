@@ -1,3 +1,5 @@
+// 集中校验和清理表单文本、密码、图标值及连接地址。
+
 import { DEVICE_IP_ADDRESS_LABEL, typeColorOptions } from "./constants";
 import { isHexColor } from "./color";
 import type { DeviceConnection } from "./types";

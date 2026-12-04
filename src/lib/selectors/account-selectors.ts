@@ -1,3 +1,5 @@
+// 计算当前账号、批量目标和密码历史显示顺序。
+
 import type { DeviceAccount, VaultItem } from "../types";
 import { createBlankAccount, getAccounts } from "../vault";
 

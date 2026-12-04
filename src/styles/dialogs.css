@@ -1,4 +1,4 @@
-/* Dialog forms, pickers, import summaries, and bulk-update surfaces. */
+/* 定义弹窗表单、选择器、导入摘要和批量操作面板的样式。 */
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -536,15 +536,68 @@
   cursor: pointer;
 }
 
-.type-icon-preset-filters select {
+.type-icon-preset-category {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
   width: min(38%, 144px);
   min-width: 0;
   height: var(--control-height-md);
   padding-inline: 8px;
-  border: 1px solid var(--field-border);
+  border: 1px solid var(--editable-border);
   border-radius: var(--radius-md);
   color: var(--app-text);
   background: var(--field);
+  text-align: left;
+}
+
+.type-icon-preset-category:hover {
+  border-color: var(--editable-hover-border);
+  background: var(--field);
+}
+
+.type-icon-preset-category > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.type-icon-preset-category > svg {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.type-icon-preset-category-options {
+  z-index: 81;
+  width: max(144px, var(--bits-select-anchor-width));
+  max-width: var(--bits-select-content-available-width);
+  padding: 8px;
+  border: 1px solid var(--field-border);
+  border-radius: calc(var(--radius-md) + 9px);
+  color: var(--app-text);
+  background: var(--surface-elevated);
+  box-shadow: var(--popover-shadow);
+}
+
+.type-icon-preset-category-list {
+  max-height: max(32px, calc(var(--bits-select-content-available-height) - 18px));
+  overflow-y: auto;
+}
+
+.type-icon-preset-category-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.type-icon-preset-category-option[data-highlighted] {
+  background: var(--control-hover);
 }
 
 .type-icon-preset-results {
@@ -849,9 +902,8 @@
   cursor: pointer;
 }
 
-.xlsx-overwrite-row:hover { background: var(--control-hover); }
-.xlsx-overwrite-row input { flex: 0 0 auto; width: 16px; height: 16px; accent-color: var(--primary-fill); }
-.xlsx-overwrite-row > span { display: grid; gap: 3px; min-width: 0; }
+.xlsx-overwrite-row:not(:disabled):hover { background: var(--control-hover); }
+.xlsx-overwrite-device { display: grid; gap: 3px; min-width: 0; }
 .xlsx-overwrite-row strong { overflow-wrap: anywhere; color: var(--text-strong); font-size: var(--font-size-14); }
 .xlsx-overwrite-row small { color: var(--muted); font-size: var(--font-size-12); }
 

@@ -1,9 +1,10 @@
 <script lang="ts">
+  // 二次确认弹窗，展示操作影响、导入选项和执行状态。
   import IconServer from "@tabler/icons-svelte/icons/server";
   import IconShieldCheck from "@tabler/icons-svelte/icons/shield-check";
   import IconTags from "@tabler/icons-svelte/icons/tags";
   import IconUser from "@tabler/icons-svelte/icons/user";
-  import { RadioGroup } from "bits-ui";
+  import { Checkbox, RadioGroup } from "bits-ui";
   import ModalFrame from "./ModalFrame.svelte";
   import type { ConfigImportMode, ConfirmationAction, PendingConfirmation } from "../lib/types";
 
@@ -111,23 +112,24 @@
               <fieldset class="xlsx-overwrite-list" disabled={busy}>
                 <legend>同名设备 · 勾选整台覆盖</legend>
                 {#each pendingConfirmation.xlsxDeviceConflicts as conflict (conflict.key)}
-                  <label class="xlsx-overwrite-row">
-                    <input
-                      type="checkbox"
-                      checked={pendingConfirmation.xlsxOverwriteDeviceKeys?.includes(conflict.key) ?? false}
-                      on:change={(event) => {
-                        const selected = pendingConfirmation?.xlsxOverwriteDeviceKeys ?? [];
-                        const next = (event.currentTarget as HTMLInputElement).checked
-                          ? [...selected, conflict.key]
-                          : selected.filter((key) => key !== conflict.key);
-                        setXlsxOverwriteDeviceKeys(next);
-                      }}
-                    />
-                    <span>
+                  <Checkbox.Root
+                    class="checkbox-label xlsx-overwrite-row"
+                    checked={pendingConfirmation.xlsxOverwriteDeviceKeys?.includes(conflict.key) ?? false}
+                    disabled={busy}
+                    onCheckedChange={(checked) => {
+                      const selected = pendingConfirmation?.xlsxOverwriteDeviceKeys ?? [];
+                      const next = checked
+                        ? [...selected, conflict.key]
+                        : selected.filter((key) => key !== conflict.key);
+                      setXlsxOverwriteDeviceKeys(next);
+                    }}
+                  >
+                    <span class="checkbox-mark" aria-hidden="true"></span>
+                    <span class="xlsx-overwrite-device">
                       <strong>{conflict.deviceType} / {conflict.deviceName}</strong>
                       <small>本地 {conflict.localAccountCount} 个账号 → 工作簿 {conflict.incomingAccountCount} 个账号</small>
                     </span>
-                  </label>
+                  </Checkbox.Root>
                 {/each}
               </fieldset>
               <p class="confirmation-detail">已选 {pendingConfirmation.xlsxOverwriteDeviceKeys?.length ?? 0} 台设备覆盖，其余同名设备保留本地数据。</p>

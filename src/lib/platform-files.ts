@@ -1,3 +1,5 @@
+// 封装原生文件选择、保存对话框及文本和二进制读写。
+
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { readFile as readBinary, readTextFile as read, writeFile as writeBinary, writeTextFile as write } from "@tauri-apps/plugin-fs";
 import { platformOperation } from "./platform-operation";

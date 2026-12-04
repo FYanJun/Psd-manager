@@ -1,3 +1,4 @@
+//! 存储路径模块，定位安装版和便携版的数据目录并迁移旧设置路径。
 use crate::private_files::{restrict_private_directory, restrict_private_file};
 use crate::{
     APP_SETTINGS_FILE_NAME, CONFIG_DIRECTORY_NAME, DATA_CONTAINER_NAME, DATA_DIRECTORY_NAME,

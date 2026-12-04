@@ -1,4 +1,5 @@
 <script lang="ts" generics="Key">
+  // 批量目标选择器，提供候选浮层与已选标签的定位和移除入口。
   import IconSelector from "@tabler/icons-svelte/icons/selector";
   import IconX from "@tabler/icons-svelte/icons/x";
   import { Popover } from "bits-ui";

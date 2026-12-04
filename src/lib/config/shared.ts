@@ -1,7 +1,13 @@
+// 定义配置交换共用的格式、错误类型、设备标识和文本处理逻辑。
+
 import { AppError } from "../app-error";
 import type { ConfigFormat } from "../types";
 
 export const CONFIG_FORMATS: ConfigFormat[] = ["json", "yaml"];
+
+export function configDeviceNameKey(deviceType: string, deviceName: string) {
+  return JSON.stringify([deviceType.trim(), deviceName.trim()]);
+}
 
 export class ConfigImportError extends AppError {
   constructor(message: string, kind: "validation" | "conflict" = "validation") {

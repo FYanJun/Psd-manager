@@ -1,3 +1,4 @@
+//! 资产库密钥包装模块，使用启动密码或恢复密钥保护及解封资产库密钥。
 use crate::password_kdf::{
     derive_password_key, password_lock_parameters, validate_master_password, PasswordKdfParameters,
     PASSWORD_KEY_LENGTH, PASSWORD_SALT_LENGTH,

@@ -1,3 +1,5 @@
+// 为桌面端和浏览器预览提供统一的文本剪贴板操作。
+
 import { isTauri } from "@tauri-apps/api/core";
 import { readText as readNativeText, writeText as writeNativeText } from "@tauri-apps/plugin-clipboard-manager";
 

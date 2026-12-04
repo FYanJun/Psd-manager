@@ -1,3 +1,5 @@
+// 管理资产库的加载、备份恢复、保存队列和退出保护。
+
 import type { StatusReporter } from "../status-presentation";
 import { StorageError, normalizeStorageError } from "../storage-error";
 import { createMemoryVaultStore, type VaultContentStore } from "../vault-content-store";

@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 设备编辑表单，收集基本信息、设备分类和连接地址。
   import IconPlus from "@tabler/icons-svelte/icons/plus";
   import IconTrash from "@tabler/icons-svelte/icons/trash";
   import { tick } from "svelte";

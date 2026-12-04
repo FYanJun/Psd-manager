@@ -1,3 +1,5 @@
+// 将设备类型和图标颜色转换为界面类名、样式和表单值。
+
 import { typeColorOptions } from "./constants";
 
 const HEX_COLOR_PATTERN = /^#[0-9a-f]{6}$/i;

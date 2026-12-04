@@ -1,4 +1,5 @@
 <script context="module" lang="ts">
+  // 通用弹窗外壳，管理标题、关闭权限和焦点。
   let nextModalId = 0;
 </script>
 

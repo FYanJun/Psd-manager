@@ -1,3 +1,5 @@
+// 读写 YAML 配置，并沿用结构化配置的校验规则。
+
 import type { ConfigData } from "../types";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import {

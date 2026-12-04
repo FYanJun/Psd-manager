@@ -1,3 +1,5 @@
+// 解析、校验并规范化已持久化的资产库内容。
+
 import { AppError } from "./app-error";
 import { isDeviceTypeIconPreset } from "./device-type-icon-presets";
 import {

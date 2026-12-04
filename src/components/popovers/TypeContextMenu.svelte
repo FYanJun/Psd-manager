@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 设备类型右键菜单，提供分类筛选、编辑、删除和排序入口。
   import IconPencil from "@tabler/icons-svelte/icons/pencil";
   import IconPlus from "@tabler/icons-svelte/icons/plus";
   import IconSearch from "@tabler/icons-svelte/icons/search";

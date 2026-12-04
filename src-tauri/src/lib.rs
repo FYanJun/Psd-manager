@@ -1,3 +1,4 @@
+//! Tauri 应用装配入口，注册插件与命令，协调窗口、托盘和退出流程。
 mod vault_store;
 use storage_paths::data_container_directory;
 use vault_store::VaultSession;
@@ -221,7 +222,6 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             backup_commands::create_encrypted_backup,
             backup_commands::open_encrypted_backup,
-            backup_commands::merge_backup_settings,
             commands::load_secure_vault,
             commands::save_secure_vault,
             commands::get_vault_lock_status,

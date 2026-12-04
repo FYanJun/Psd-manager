@@ -1,3 +1,5 @@
+// 注册并清理窗口键盘、活动、调整大小和失焦事件。
+
 type WindowActions = {
   keydown(event: KeyboardEvent): void;
   activity(): void;

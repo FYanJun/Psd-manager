@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 操作反馈栏，显示当前区域的警告和错误并提供关闭操作。
   import { onDestroy, tick } from "svelte";
   import { writable } from "svelte/store";
   import IconAlertCircle from "@tabler/icons-svelte/icons/alert-circle";

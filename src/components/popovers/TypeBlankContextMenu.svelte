@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 分类侧栏空白处菜单，提供新增类型和切换分类排序入口。
   import IconPlus from "@tabler/icons-svelte/icons/plus";
   import type { ActivePopover, DeviceTypeSortMode } from "../../lib/types";
   import DeviceTypeSortMenu from "./DeviceTypeSortMenu.svelte";

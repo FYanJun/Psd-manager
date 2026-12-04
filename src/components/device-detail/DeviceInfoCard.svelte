@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 设备信息卡片，展示设备属性、连接地址并提供复制入口。
   import { DEVICE_IP_ADDRESS_LABEL } from "../../lib/constants";
   import IconCopy from "@tabler/icons-svelte/icons/copy";
   import type { VaultItem } from "../../lib/types";

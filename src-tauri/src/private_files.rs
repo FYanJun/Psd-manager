@@ -1,3 +1,4 @@
+//! 私有文件操作模块，负责权限限制、安全替换、回滚和目录同步。
 use std::{
     fs::{self, File, OpenOptions},
     io::Write,

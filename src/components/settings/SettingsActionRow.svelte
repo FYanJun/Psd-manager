@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 通用设置操作行，展示图标和名称并触发对应操作。
   import type { Icon } from "@tabler/icons-svelte";
 
   export let icon: Icon;

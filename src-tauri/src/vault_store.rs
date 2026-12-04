@@ -1,3 +1,4 @@
+//! 资产库存储协调模块，管理文件锁、解锁会话和密钥文件，并组织读写与恢复。
 use crate::key_wrap::{PasswordLockFile, PASSWORD_NONCE_LENGTH, PASSWORD_TAG_LENGTH};
 use crate::password_kdf::{
     validate_password_kdf_parameters, PASSWORD_KEY_LENGTH, PASSWORD_SALT_LENGTH,

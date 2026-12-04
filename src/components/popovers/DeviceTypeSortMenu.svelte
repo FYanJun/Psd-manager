@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 设备类型排序菜单，标记并切换分类列表的排序方式。
   import IconSortAscendingLetters from "@tabler/icons-svelte/icons/sort-ascending-letters";
   import IconSortDescendingNumbers from "@tabler/icons-svelte/icons/sort-descending-numbers";
   import IconLayoutList from "@tabler/icons-svelte/icons/layout-list";

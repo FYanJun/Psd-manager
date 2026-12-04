@@ -1,3 +1,5 @@
+// 通过 Floating UI 计算弹层位置并跟随锚点变化。
+
 import {
   autoUpdate,
   computePosition,

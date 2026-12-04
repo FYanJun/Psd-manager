@@ -1,3 +1,5 @@
+// 负责账号选择、增删改、批量标签调整和凭据复制。
+
 import { createAccountFromForm, formatDeviceAccountInfo, updateAccountPassword } from "../device-commands";
 import {
   getTextInputValidationError,
@@ -40,11 +42,6 @@ export function createAccountController(port: AccountPasswordControllerPort) {
     if (Object.keys(patch).length > 0) port.write(patch);
   }
 
-  function copyDeviceAccountInfo(account?: DeviceAccount) {
-    const selectedAccount = account ?? deriveAccountState().selectedAccount;
-    return formatDeviceAccountInfo(selectedAccount);
-  }
-
   function copySelectedAccountInfo(accountId?: number) {
     port.setActivePopover(null);
     const state = port.read();
@@ -59,7 +56,7 @@ export function createAccountController(port: AccountPasswordControllerPort) {
       return;
     }
     void port.copyText(
-      accountsWithPassword.map((account) => copyDeviceAccountInfo(account)).join("\n\n"),
+      accountsWithPassword.map(formatDeviceAccountInfo).join("\n\n"),
       "账号密码",
     );
   }
@@ -72,10 +69,6 @@ export function createAccountController(port: AccountPasswordControllerPort) {
       passwordVisible: false,
       visibleHistoryIds: [],
     });
-  }
-
-  function isAccountSelectedForBatch(id: number) {
-    return port.read().selectedAccountIds.includes(id);
   }
 
   function toggleAccountBatchSelection(id: number) {
@@ -541,19 +534,15 @@ export function createAccountController(port: AccountPasswordControllerPort) {
   return {
     deriveAccountState,
     reconcileSelection,
-    copyDeviceAccountInfo,
     copySelectedAccountInfo,
     selectAccount,
-    isAccountSelectedForBatch,
     toggleAccountBatchSelection,
     selectAllCurrentAccounts,
     clearAccountBatchSelection,
     openAddAccountDialog,
     openEditAccountDialog,
-    hasDuplicateAccountUsername,
     saveAccount,
     executeSaveAccount,
-    deleteSelectedAccount,
     requestDeleteSelectedAccount,
     requestBulkDelete,
     executeBulkDelete,

@@ -1,3 +1,5 @@
+// 读取、恢复和替换文本输入控件中的选区。
+
 export type EditableTarget = HTMLInputElement | HTMLTextAreaElement;
 export type EditableSelection = { start: number; end: number };
 

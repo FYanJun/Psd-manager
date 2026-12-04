@@ -1,4 +1,4 @@
-// Injected by Tauri at document start, before the HTML root necessarily exists.
+// Tauri 在文档启动时注入此脚本，在应用挂载前应用保存的主题偏好。
 (() => {
   /** @type {string} Replaced with the validated preference by the native builder. */
   const preference = "__PSD_THEME_PREFERENCE__";

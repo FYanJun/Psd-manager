@@ -1,4 +1,5 @@
 <script lang="ts" generics="Operation extends string">
+  // 批量操作布局，复用操作页签、表单区域和底部操作按钮。
   import { Tabs } from "bits-ui";
   import type { Snippet } from "svelte";
 

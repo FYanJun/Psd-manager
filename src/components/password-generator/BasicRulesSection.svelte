@@ -1,6 +1,12 @@
 <script lang="ts">
+  // 生成器基本规则区，提供密码长度和数字、符号最少数量设置。
+  import { Slider } from "bits-ui";
   import NumberStepper from "../NumberStepper.svelte";
   import type { PasswordGeneratorActions } from "../../lib/view-models";
+
+  const minimumLength = 3;
+  const maximumLength = 24;
+  const lengthPageStep = Math.round((maximumLength - minimumLength) / 10);
 
   export let generatorLength = 8;
   export let generatorLengthInput = "8";
@@ -11,10 +17,17 @@
   export let setGeneratorLength: PasswordGeneratorActions["setGeneratorLength"];
   export let setGeneratorMinimumNumbers: PasswordGeneratorActions["setGeneratorMinimumNumbers"];
   export let setGeneratorMinimumSymbols: PasswordGeneratorActions["setGeneratorMinimumSymbols"];
-  export let updateGeneratorLengthFromSlider: PasswordGeneratorActions["updateGeneratorLengthFromSlider"];
   export let handleGeneratorLengthInput: PasswordGeneratorActions["handleGeneratorLengthInput"];
   export let commitGeneratorLengthInput: PasswordGeneratorActions["commitGeneratorLengthInput"];
   export let handleGeneratorLengthKeydown: PasswordGeneratorActions["handleGeneratorLengthKeydown"];
+
+  function handleSliderPageKey(event: KeyboardEvent) {
+    if (event.key !== "PageUp" && event.key !== "PageDown") return;
+    event.preventDefault();
+    const direction = event.key === "PageUp" ? 1 : -1;
+    const nextLength = Math.min(maximumLength, Math.max(minimumLength, generatorLength + direction * lengthPageStep));
+    if (nextLength !== generatorLength) setGeneratorLength(nextLength);
+  }
 </script>
 
 <section class="drawer-section">
@@ -27,16 +40,16 @@
   </div>
 
   <div class="range-control drawer-range">
-    <span>长度</span>
-    <input
-      type="range"
-      min="3"
-      max="24"
-      value={generatorLength}
-      aria-label="拖动调整密码长度"
-      on:input={updateGeneratorLengthFromSlider}
-    />
-    <NumberStepper label="密码长度" value={generatorLengthInput} current={generatorLength} min={3} max={24}
+    <span class="generator-length-label">长度</span>
+    <Slider.Root type="single" min={minimumLength} max={maximumLength} value={generatorLength}
+      onValueChange={setGeneratorLength} class="generator-length-slider">
+      <span class="generator-length-track">
+        <Slider.Range class="generator-length-range" />
+      </span>
+      <Slider.Thumb index={0} class="generator-length-thumb" aria-label="拖动调整密码长度"
+        onkeydown={handleSliderPageKey} />
+    </Slider.Root>
+    <NumberStepper label="密码长度" value={generatorLengthInput} current={generatorLength} min={minimumLength} max={maximumLength}
       onInput={handleGeneratorLengthInput} onStep={setGeneratorLength}
       onBlur={commitGeneratorLengthInput} onKeydown={handleGeneratorLengthKeydown} />
   </div>

@@ -1,3 +1,5 @@
+// 调度密码强度评估，缓存结果并丢弃过期请求。
+
 export type PasswordStrengthSession = {
   refresh(password: string, userInputs: string[]): void;
   reset(): void;

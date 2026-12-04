@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 通用业务菜单容器，处理浮层定位、键盘导航和关闭后的焦点恢复。
   import { DropdownMenu } from "bits-ui";
   import { tick } from "svelte";
   import { getBusinessMenuOrigin } from "../lib/controllers/overlay-controller";

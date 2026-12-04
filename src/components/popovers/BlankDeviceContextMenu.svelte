@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 设备列表或详情空白处菜单，提供新增、排序和清空搜索入口。
   import IconEraser from "@tabler/icons-svelte/icons/eraser";
   import IconPlus from "@tabler/icons-svelte/icons/plus";
   import type { ActivePopover, DeviceType, SortMode } from "../../lib/types";

@@ -1,3 +1,5 @@
+// 定义操作提示的类别和简短结果文案。
+
 export type StatusTone = "success" | "info" | "warning" | "error";
 export type StatusOperation = "copy" | "paste" | "save" | "create" | "delete" | "password" | "import" | "export" | "restore" | "settings" | "security" | "general";
 export type StatusPresentation = {

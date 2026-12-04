@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 设备批量管理弹窗，维护各操作的筛选和选择草稿并发起确认。
   import { Checkbox, Popover } from "bits-ui";
   import IconCheck from "@tabler/icons-svelte/icons/check";
   import IconMinus from "@tabler/icons-svelte/icons/minus";

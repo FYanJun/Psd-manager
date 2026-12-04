@@ -1,8 +1,8 @@
 <script lang="ts">
+  // 账号批量管理表单，提供级联选择、批量改密、标签整理和删除入口。
   import { tick } from "svelte";
   import IconCheck from "@tabler/icons-svelte/icons/check";
   import IconChevronRight from "@tabler/icons-svelte/icons/chevron-right";
-  import IconSelector from "@tabler/icons-svelte/icons/selector";
   import IconMinus from "@tabler/icons-svelte/icons/minus";
   import IconWand from "@tabler/icons-svelte/icons/wand";
   import { Checkbox, Popover } from "bits-ui";

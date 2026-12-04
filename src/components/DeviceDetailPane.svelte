@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 设备详情栏，组合设备信息、账号列表和所选账号的详情。
   import IconCopy from "@tabler/icons-svelte/icons/copy";
   import IconKey from "@tabler/icons-svelte/icons/key";
   import IconPencil from "@tabler/icons-svelte/icons/pencil";

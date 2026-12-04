@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 设备列表栏，展示筛选结果并提供选择、排序和管理入口。
   import IconArrowsSort from "@tabler/icons-svelte/icons/arrows-sort";
   import IconPencil from "@tabler/icons-svelte/icons/pencil";
   import IconPlus from "@tabler/icons-svelte/icons/plus";

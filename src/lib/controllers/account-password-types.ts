@@ -1,3 +1,5 @@
+// 定义账号与改密控制器共用的状态、操作接口和目标选择规则。
+
 import type { StatusOperation, StatusReporter } from "../status-presentation";
 import { getAccounts } from "../vault";
 import type { ReportFormValidationError } from "../form-validation";

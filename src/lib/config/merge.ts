@@ -1,6 +1,8 @@
-import type { ConfigData, ConfigDiffSummary, DeviceAccount, DeviceTypeMeta, PasswordHistory, VaultItem, VaultSnapshot } from "./types";
-import { ConfigConflictError } from "./config/shared";
-import { getAccounts, normalizeVaultItems, syncItemWithAccounts } from "./vault";
+// 计算配置导入的差异、冲突和合并结果。
+
+import type { ConfigData, ConfigDiffSummary, DeviceAccount, DeviceTypeMeta, PasswordHistory, VaultItem } from "../types";
+import { ConfigConflictError, configDeviceNameKey } from "./shared";
+import { getAccounts, normalizeVaultItems, syncItemWithAccounts } from "../vault";
 
 function cloneValue<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -8,10 +10,6 @@ function cloneValue<T>(value: T): T {
 
 function deviceKey(item: Pick<VaultItem, "uuid">) {
   return item.uuid;
-}
-
-export function configDeviceNameKey(deviceType: string, deviceName: string) {
-  return JSON.stringify([deviceType.trim(), deviceName.trim()]);
 }
 
 export function findXlsxDeviceConflicts(currentItems: VaultItem[], incomingItems: VaultItem[]) {
@@ -128,20 +126,6 @@ function compareMaps(current: Map<string, string>, incoming: Map<string, string>
     if (!incoming.has(key)) removed += 1;
   });
   return { added, removed, changed };
-}
-
-export function createVaultSnapshot(
-  reason: string,
-  items: VaultItem[],
-  customDeviceTypes: DeviceTypeMeta[],
-): VaultSnapshot {
-  return {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
-    createdAt: new Date().toISOString(),
-    reason,
-    items: cloneValue(items),
-    customDeviceTypes: cloneValue(customDeviceTypes),
-  };
 }
 
 export function getConfigDiffSummary(

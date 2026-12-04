@@ -1,13 +1,14 @@
+// 在 Excel 工作簿和设备、账号配置之间转换数据。
+
 import * as XLSX from "xlsx";
 import { createConfigMeta, parseConfigContent } from "../config";
 import { DEFAULT_ACCOUNT_TAG, DEVICE_IP_ADDRESS_LABEL } from "../constants";
 import type { ConfigData, DeviceAccount, DeviceConnection, DeviceTypeMeta, VaultItem } from "../types";
 import { createBlankAccount, createBlankItem, getAccounts, iconClassForColor, syncItemWithAccounts } from "../vault";
-import { configDeviceNameKey } from "../vault-recovery";
 import { createUuid } from "../uuid";
 import { buildDeviceTypeGroups } from "./export-utils";
 import { createJsonConfigPayload } from "./structured";
-import { ConfigImportError } from "./shared";
+import { ConfigImportError, configDeviceNameKey } from "./shared";
 import { readStructuredDeviceConnections } from "./validation";
 import { CONNECTIONS_COLUMN_WIDTH, getDeviceRowHeight, NOTES_COLUMN_WIDTH, writePresentedWorkbook } from "./xlsx-presentation";
 

@@ -1,5 +1,5 @@
+//! 独立加密备份的 Tauri 命令入口，负责调用备份创建与解密读取。
 use crate::encrypted_backup::{create_backup, open_backup};
-use crate::settings::{merge_portable_settings, portable_settings_content};
 use serde::Serialize;
 
 #[derive(Serialize)]
@@ -13,18 +13,11 @@ pub(crate) struct BackupPreview {
 #[tauri::command]
 pub(crate) async fn create_encrypted_backup(
     vault_content: String,
-    settings_content: Option<String>,
     password: String,
 ) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let settings = settings_content
-            .as_deref()
-            .map(portable_settings_content)
-            .transpose()?;
-        create_backup(&vault_content, settings.as_deref(), &password)
-    })
-    .await
-    .map_err(|_| "加密备份任务未能完成".to_string())?
+    tauri::async_runtime::spawn_blocking(move || create_backup(&vault_content, &password))
+        .await
+        .map_err(|_| "加密备份任务未能完成".to_string())?
 }
 
 #[tauri::command]
@@ -41,12 +34,4 @@ pub(crate) async fn open_encrypted_backup(
     })
     .await
     .map_err(|_| "备份读取任务未能完成".to_string())?
-}
-
-#[tauri::command]
-pub(crate) async fn merge_backup_settings(
-    current: String,
-    imported: String,
-) -> Result<String, String> {
-    merge_portable_settings(&current, &imported)
 }

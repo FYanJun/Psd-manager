@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 全局提示浮层，管理提示触发元素与鼠标、键盘下的显示时机。
   import { createRawSnippet, onMount, tick, untrack } from "svelte";
   import { Tooltip } from "bits-ui";
   import "../styles/global-tooltip.css";

@@ -1,3 +1,5 @@
+// 根据当前界面状态分派键盘快捷键和导航动作。
+
 import type { VaultStorageState } from "./vault-storage-controller";
 import type { ActiveDialog, ActivePopover, PendingConfirmation, TypePickerScope, VaultItem } from "../types";
 

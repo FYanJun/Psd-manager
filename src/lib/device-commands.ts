@@ -1,3 +1,5 @@
+// 封装设备与账号的表单转换、复制文案和改密数据更新。
+
 import type {
   AccountForm,
   BulkDeviceEditField,

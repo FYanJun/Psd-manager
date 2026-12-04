@@ -1,3 +1,5 @@
+// 将持久化失败转换为界面可识别的存储错误。
+
 import { AppError } from "./app-error";
 import { getErrorMessage } from "./utils";
 

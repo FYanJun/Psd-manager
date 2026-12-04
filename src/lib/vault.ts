@@ -1,3 +1,5 @@
+// 整理设备与账号数据，并提供默认表单、统计和搜索评分。
+
 import { DEFAULT_ACCOUNT_TAG, fallbackDeviceTypeMeta } from "./constants";
 import type { AccountForm, DeviceAccount, DeviceForm, DeviceTypeMeta, PasswordHistory, VaultItem } from "./types";
 import { compactSearchValue, formatDateTime, getDeviceMetadataSearchValues, normalizeSearchValue, parseDateTimeValue, readNumber, readString } from "./utils";

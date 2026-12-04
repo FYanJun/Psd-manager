@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 通用业务菜单项，呈现图标、选中、禁用和危险状态。
   import IconCheck from "@tabler/icons-svelte/icons/check";
   import type { Icon } from "@tabler/icons-svelte";
   import { DropdownMenu } from "bits-ui";

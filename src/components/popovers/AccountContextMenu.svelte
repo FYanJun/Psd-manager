@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 账号右键菜单，提供改密、复制、编辑和删除入口。
   import IconCopy from "@tabler/icons-svelte/icons/copy";
   import IconKey from "@tabler/icons-svelte/icons/key";
   import IconPencil from "@tabler/icons-svelte/icons/pencil";

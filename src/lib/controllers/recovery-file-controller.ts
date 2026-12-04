@@ -1,3 +1,5 @@
+// 管理恢复密钥文件的保存、选择、读取和错误反馈。
+
 import type { StatusReporter } from "../status-presentation";
 import { getErrorMessage } from "../utils";
 import { isTauri } from "@tauri-apps/api/core";

@@ -1,3 +1,5 @@
+// 定义可选设备类型图标，并支持旧图标标识的读取。
+
 type DeviceTypeIconGroup = "网络设备" | "电脑与办公" | "服务器与存储" | "网络安全与运维" | "监控与机房";
 
 type DeviceTypeIconOption = {

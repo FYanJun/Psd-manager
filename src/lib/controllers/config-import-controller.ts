@@ -1,7 +1,9 @@
+// 执行配置覆盖或合并，在写入前创建安全快照。
+
 import type { StatusOperation, StatusReporter } from "../status-presentation";
 import { ensureDeviceTypeMetadata } from "../device-type-meta";
 import { assertPersistableConfig } from "../config/validation";
-import { getConfigDiffSummary, mergeMissingImportedConfig, mergeXlsxImportedConfig } from "../vault-recovery";
+import { getConfigDiffSummary, mergeMissingImportedConfig, mergeXlsxImportedConfig } from "../config/merge";
 import type { ConfigData, ConfigDiffSummary, ConfigTransferFormat, ConfigImportMode, DeviceTypeMeta, VaultItem } from "../types";
 
 type ImportState = { items: VaultItem[]; customDeviceTypes: DeviceTypeMeta[] };

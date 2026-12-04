@@ -1,3 +1,5 @@
+// 处理输入控件右键菜单的剪切、复制、粘贴和选区操作。
+
 import type { StatusReporter } from "../status-presentation";
 import { replaceEditableSelection, restoreEditableSelection, selectedEditableText, type EditableSelection, type EditableTarget } from "../editable-context";
 import type { OverlayState } from "./overlay-controller";

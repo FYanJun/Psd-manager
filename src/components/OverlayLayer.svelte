@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 工作区浮层入口，组合业务菜单、弹窗、密码生成器和操作提示。
   import BulkRecordsDialog from "./dialogs/BulkRecordsDialog.svelte";
   import BackupDialog from "./dialogs/BackupDialog.svelte";
   import { emptyBackupView, type BackupView } from "../lib/controllers/backup-controller";

@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 轻量状态提示，显示成功或信息消息并处理关闭及附带操作。
   import { afterUpdate, onMount } from "svelte";
   import IconCircleCheck from "@tabler/icons-svelte/icons/circle-check";
   import IconInfoCircle from "@tabler/icons-svelte/icons/info-circle";

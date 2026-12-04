@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 组装应用界面、控制器和会话，并协调跨功能状态。
   import { onMount, setContext, tick } from "svelte";
   import { writable } from "svelte/store";
   import { feedbackAlertKey, type FeedbackAlert } from "./lib/feedback-alert";
@@ -117,6 +118,7 @@
   let hydrated = false;
   let searchQuery = "";
   let searchDraft = "";
+  // 搜索会话合并连续输入，提交时同步导航与最近视图。
   const searchSession = createSearchSession((value) => {
     navigationController.updateSearch(value);
     persistLastView();
@@ -217,6 +219,7 @@
   let settingsActiveSection: SettingsView["activeSection"] = "interface";
   let settingsLoaded = false;
   let settingsReadFailed = false;
+  // 设置会话串行保存偏好，并在读取失败时阻止覆盖原文件。
   const settingsSaveSession = createSettingsSaveSession({
     read: () => appSettings,
     ready: () => settingsLoaded && !settingsReadFailed,
@@ -254,6 +257,7 @@
   let recoveryFileBusy = false;
   let recoveryFileError = "";
 
+  // 自动锁定会话根据资产库、安全状态和用户活动触发锁定。
   const autoLockSession = createAutoLockSession({
     read: () => ({
       enabled: vaultLockEnabled,
@@ -340,6 +344,7 @@
     updateAppSettings({ ...appSettings, interface: { ...appSettings.interface, ...patch } });
   }
 
+  // 布局控制器管理分栏尺寸，并在允许时记住调整结果。
   const layoutController = createWorkspaceLayoutController({
     isSidebarCollapsed: () => sidebarCollapsed,
     read: () => ({ sidebarRatio, listRatio, generatorRatio }),
@@ -405,6 +410,7 @@
     },
   });
 
+  // 密码生成器控制器管理规则、生成结果和表单回填入口。
   const passwordGeneratorController = createPasswordGeneratorController({
     read: (): PasswordGeneratorState => ({
       panelOpen: generatorPanelOpen,
@@ -443,6 +449,7 @@
     openDialog: (dialog) => (activeDialog = dialog),
   });
 
+  // 导航控制器同步分类、设备选择、搜索和工作区重置。
   const navigationController = createNavigationController({
     read: (): NavigationState => ({
       items,
@@ -474,6 +481,7 @@
     },
   });
 
+  // 设备类型控制器处理类型资料、图标与删除确认。
   const deviceTypeController = createDeviceTypeController({
     read: (): DeviceTypeControllerState => ({
       items,
@@ -500,6 +508,7 @@
     offerSnapshotUndo,
   });
 
+  // 设备控制器负责设备表单和批量设备操作。
   const deviceController = createDeviceController({
     read: (): DeviceControllerState => ({
       items,
@@ -541,6 +550,7 @@
     setPendingConfirmation: (confirmation) => (pendingConfirmation = confirmation),
   });
 
+  // 账号与改密控制器维护账号选择、编辑、改密和密码历史。
   const accountPasswordController = createAccountPasswordController({
     read: (): AccountPasswordState => ({
       items,
@@ -589,6 +599,7 @@
     closeGeneratorPanel,
   });
 
+  // 浮层控制器管理菜单、右键选区和确认层入口。
   const overlayController = createOverlayController({
     read: (): OverlayState => ({
       activeDialog,
@@ -627,6 +638,7 @@
     hasClipboardText,
   });
 
+  // 键盘控制器根据当前界面层级分派快捷键。
   const keyboardController = createKeyboardController({
     read: (): KeyboardState => ({
       vaultStorageState,
@@ -671,6 +683,7 @@
     },
   });
 
+  // 资产库存储控制器协调加载、保存、备份回退和关闭。
   const vaultStorageController = createVaultStorageController({
     capture: (revision) => createPersistedVaultState(revision),
     applyLoaded: applyPersistedVaultState,
@@ -695,6 +708,7 @@
     },
   });
 
+  // 快照控制器管理安全快照、恢复和撤销。
   const snapshotController = createSnapshotController({
     read: () => ({ items, customDeviceTypes, snapshots: vaultSnapshots }),
     writeSnapshots: (snapshots) => (vaultSnapshots = snapshots),
@@ -708,6 +722,7 @@
     refreshDirtyState: () => vaultStorageController.refreshDirtyState(),
   });
 
+  // 配置传输控制器连接文件选择、导入预览和导出。
   const configTransferController = createConfigTransferController({
     read: (): ConfigTransferState => ({
       items,
@@ -738,6 +753,7 @@
     verifyExportPassword: (password) => vaultSecurity.verify(password),
   });
 
+  // 独立备份控制器协调加密备份创建和经确认的恢复。
   const backupController = createBackupController({
     available: () => isTauri() && hydrated && !vaultLocked && vaultStorageState === "ready",
     capture: () => createPersistedVaultState(0),
@@ -807,6 +823,7 @@
     historyContextKey = "";
   }
 
+  // 启动时加载应用偏好，并读取自启状态和运行环境。
   async function initializeAppSettings() {
     try {
       const loaded = await loadAppSettings();
@@ -931,6 +948,7 @@
     if (vaultStorageState === "ready" && !vaultLocked) autoLockSession.schedule();
   }
 
+  // 挂载时装配启动顺序和全局监听，卸载时释放会话资源。
   onMount(() => {
     systemThemeMediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
     systemThemeMediaQuery.addEventListener("change", handleSystemThemeChange);
@@ -1123,6 +1141,7 @@
     persistLastView(items.find((item) => item.id === id)?.uuid ?? "");
   }
 
+  // 剪贴板入口连接平台适配和统一操作反馈。
   async function copyText(text: string, label: string) {
     if (!text) {
       showStatus(`${label}没有可复制的内容`, undefined, "", null, { tone: "warning", operation: "copy" });
@@ -1179,6 +1198,7 @@
     settingsActiveSection = section;
   }
 
+  // 资产库锁定时清除各功能保留的敏感视图和草稿。
   function clearSensitiveVaultState() {
     backupController.clear();
     statusController.destroy();
@@ -1330,6 +1350,7 @@
     }
   }
 
+  // 主密码弹窗协调启用、更改、关闭保护与恢复文件交接。
   function openVaultPasswordDialog(mode: VaultPasswordDialogMode) {
     vaultPasswordWarning = "";
     vaultPasswordDialogMode = mode;
@@ -1385,6 +1406,7 @@
     }
   }
 
+  // 恢复文件控制器负责文件选择和保存，锁定流程负责后续解锁。
   const { saveRecoveryFile, chooseRecoveryFile } = createRecoveryFileController({
     read: () => ({ recoveryKey, recoveryFileBusy }),
     write: (patch) => {
@@ -1502,6 +1524,7 @@
     autoLockSession.schedule();
   }
 
+  // 开机自启更新同时同步系统注册和已保存的偏好。
   async function setStartOnBootSetting(value: boolean) {
     if (!isTauri()) {
       showStatus("浏览器预览模式不支持开机自启", undefined, "", null, { tone: "info", operation: "settings" });
@@ -1550,6 +1573,7 @@
     updateInterfaceSettings({ theme: value });
   }
 
+  // 恢复默认设置走独立确认和偏好保存流程。
   function requestResetSettings() {
     pendingConfirmation = {
       action: "reset-settings",
@@ -1663,10 +1687,6 @@
     passwordGeneratorController.setExcludedCharacters(value);
   }
 
-  function updateGeneratorLengthFromSlider(event: Event) {
-    passwordGeneratorController.handleLengthSlider(event);
-  }
-
   function handleGeneratorLengthInput(value: string) {
     passwordGeneratorController.handleLengthInput(value);
   }
@@ -1736,10 +1756,6 @@
 
   function selectAccount(id: number) {
     accountPasswordController.selectAccount(id);
-  }
-
-  function isAccountSelectedForBatch(id: number) {
-    return accountPasswordController.isAccountSelectedForBatch(id);
   }
 
   function toggleAccountBatchSelection(id: number) {
@@ -2054,6 +2070,7 @@
     "reset-settings": () => resetSettings(),
   };
 
+  // 确认层分派已确认的动作，并接收业务模块的执行结果。
   async function confirmPendingAction() {
     const confirmation = pendingConfirmation;
     if (!confirmation || confirmationBusy) return;
@@ -2298,7 +2315,6 @@
     setGeneratorMinimumSymbols,
     setAllowedSymbols,
     setExcludedCharacters,
-    updateGeneratorLengthFromSlider,
     handleGeneratorLengthInput,
     commitGeneratorLengthInput,
     handleGeneratorLengthKeydown,
@@ -2306,6 +2322,7 @@
     useGeneratedPasswordForBulkUpdate,
   };
 
+  // 将共享状态组装成各个组件所需的数据。
   $: appDialogView = {
     selectedItem,
     selectedTypeIconPreset,

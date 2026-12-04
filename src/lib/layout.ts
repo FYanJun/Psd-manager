@@ -1,3 +1,5 @@
+// 定义各分栏的比例边界，并将布局比例限制在允许范围内。
+
 import {
   GENERATOR_DEFAULT_RATIO,
   GENERATOR_MAX_RATIO,

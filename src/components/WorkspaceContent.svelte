@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 主工作区布局，组合分类侧栏、顶栏、设备列表和详情栏。
   import DeviceDetailPane from "./DeviceDetailPane.svelte";
   import DeviceListPane from "./DeviceListPane.svelte";
   import SidebarPane from "./SidebarPane.svelte";

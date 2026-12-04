@@ -1,3 +1,4 @@
+//! 原生窗口模块，负责启动主题、窗口尺寸与位置校正，以及主窗口恢复。
 use crate::settings::{AppSettingsFile, AppWindowBounds};
 use crate::settings_store::load_app_settings_sync;
 use std::sync::Mutex;

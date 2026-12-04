@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 账号编辑表单，收集新增或编辑账号的字段并显示校验反馈。
   import type { FormValidationFeedback } from "../../lib/form-validation";
   import ClearableInput from "../ClearableInput.svelte";
   import ClearableTextarea from "../ClearableTextarea.svelte";

@@ -1,3 +1,5 @@
+// 依次初始化关闭保护、托盘锁定、偏好和资产库。
+
 type StartupPort = {
   protectClose(): Promise<void>;
   registerTrayLock(): Promise<() => void>;

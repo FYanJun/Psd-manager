@@ -1,3 +1,5 @@
+// 使用 zxcvbn 估算密码强度并返回界面标签。
+
 import { ZxcvbnFactory } from "@zxcvbn-ts/core";
 import * as common from "@zxcvbn-ts/language-common";
 

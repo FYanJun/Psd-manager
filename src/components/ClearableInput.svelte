@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 可清空的单行输入组件，支持密码显隐、输入校验和错误提示。
   import { tick } from "svelte";
   import IconEye from "@tabler/icons-svelte/icons/eye";
   import IconEyeOff from "@tabler/icons-svelte/icons/eye-off";

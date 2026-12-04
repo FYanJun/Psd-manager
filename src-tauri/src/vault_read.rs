@@ -1,3 +1,4 @@
+//! 资产库读取模块，解密并校验主库和安全备份，标明实际读取来源。
 use crate::vault_validation::validate_vault_payload;
 use crate::{EncryptedVaultFile, VAULT_AAD};
 use aes_gcm::{

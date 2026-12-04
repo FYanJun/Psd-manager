@@ -1,3 +1,5 @@
+// 计算设备筛选、排序和设备类型列表视图。
+
 import { defaultDeviceTypeMeta } from "../constants";
 import type { DeviceType, DeviceTypeMeta, DeviceTypeSortMode, SortMode, VaultItem } from "../types";
 import { getVaultItemSearchScore, getVaultItemUpdatedTimestamp } from "../vault";

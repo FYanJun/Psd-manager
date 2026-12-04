@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 数据快照弹窗，展示可用快照并发起恢复确认。
   import IconArchiveRestore from "@tabler/icons-svelte/icons/archive-restore";
   import IconStack2 from "@tabler/icons-svelte/icons/stack-2";
   import ModalFrame from "./ModalFrame.svelte";

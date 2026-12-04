@@ -1,4 +1,4 @@
-/* Responsive overrides shared by the desktop workspace and its overlays. */
+/* 根据窗口宽度调整工作区及浮层布局。 */
 @media (max-width: 1180px) {
   .topbar {
     gap: 8px;

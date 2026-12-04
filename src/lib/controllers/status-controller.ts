@@ -1,3 +1,5 @@
+// 管理状态消息队列、自动消失计时和提示操作。
+
 import { shortStatusResult, type StatusPresentation } from "../status-presentation";
 
 export type StatusViewState = {

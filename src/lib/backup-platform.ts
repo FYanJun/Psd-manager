@@ -1,3 +1,5 @@
+// 连接原生加密备份命令与文件选择、读写和回读校验。
+
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { stat } from "@tauri-apps/plugin-fs";
 import { openFileDialog, saveFileDialog, readTextFile, writeTextFile } from "./platform-files";
@@ -7,9 +9,9 @@ import type { BackupPlatform } from "./controllers/backup-controller";
 const MAX_BACKUP_FILE_BYTES = 100 * 1024 * 1024;
 function desktop() { if (!isTauri()) throw new Error("加密备份仅在桌面应用中可用"); }
 export const backupPlatform: BackupPlatform = {
-  encode(vaultContent, settingsContent, password) {
+  encode(vaultContent, password) {
     desktop();
-    return platformOperation("security", () => invoke<string>("create_encrypted_backup", { vaultContent, settingsContent, password }));
+    return platformOperation("security", () => invoke<string>("create_encrypted_backup", { vaultContent, password }));
   },
   decode(content, password) {
     desktop();

@@ -1,3 +1,5 @@
+// 规范化设备和类型的标识，补齐资料并统一对应关系。
+
 import type { DeviceTypeMeta } from "../types";
 import { isDeviceTypeIconPreset } from "../device-type-icon-presets";
 import { normalizeVaultItems } from "../vault";

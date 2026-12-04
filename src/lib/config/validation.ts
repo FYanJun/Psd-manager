@@ -1,3 +1,5 @@
+// 校验配置字段、设备标识和连接地址，确认数据可写入资产库。
+
 import {
   getTextInputValidationError,
   hasValidPersistedPassword,

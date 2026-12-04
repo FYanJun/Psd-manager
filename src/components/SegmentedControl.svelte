@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 分段单选组件，展示当前值并将选项变化交给调用方。
   import { RadioGroup } from "bits-ui";
 
   export let ariaLabel: string;

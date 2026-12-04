@@ -1,3 +1,4 @@
+//! 应用的 Tauri 命令入口，连接资产库、设置和系统操作，并协调启动密码流程。
 use crate::key_wrap::{unwrap_vault_key, unwrap_vault_key_with_recovery, wrap_vault_key};
 use crate::private_files::{restore_private_file, sync_parent_directory};
 use crate::recovery_format::{format_recovery_file, parse_recovery_file};

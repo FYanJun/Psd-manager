@@ -1,3 +1,4 @@
+//! 设置规则模块，定义并校验应用设置，转换应用偏好和本机状态。
 use crate::vault_validation::is_valid_uuid;
 use serde::{Deserialize, Serialize};
 
@@ -319,38 +320,6 @@ pub(crate) fn join_settings_content(preferences: &str, state: &str) -> Result<St
     Ok(validate_app_settings_content(&value.to_string())?.to_string())
 }
 
-pub(crate) fn portable_settings_content(full: &str) -> Result<String, String> {
-    let mut value = validate_app_settings_content(full)?;
-    value["interface"]["startOnBoot"] = false.into();
-    value["interface"]["startupLock"] = false.into();
-    value["workspace"]["paneLayout"] = default_local_state()["paneLayout"].clone();
-    value["workspace"]["windowBounds"] = serde_json::Value::Null;
-    value["workspace"]["lastView"] = empty_last_view(&value["workspace"]["deviceSortMode"]);
-    Ok(value.to_string())
-}
-
-pub(crate) fn merge_portable_settings(current: &str, imported: &str) -> Result<String, String> {
-    let mut current = validate_app_settings_content(current)?;
-    let imported = validate_app_settings_content(imported)?;
-    for field in ["theme", "tooltipEnabled"] {
-        current["interface"][field] = imported["interface"][field].clone();
-    }
-    current["passwordGenerator"] = imported["passwordGenerator"].clone();
-    for field in [
-        "rememberLayout",
-        "deviceSortMode",
-        "deviceTypeSortMode",
-        "rememberLastView",
-        "rememberWindowBounds",
-    ] {
-        current["workspace"][field] = imported["workspace"][field].clone();
-    }
-    // Current security, autostart and machine geometry remain authoritative.
-    // View identifiers/searches are never transplanted from another vault.
-    current["workspace"]["lastView"] = empty_last_view(&current["workspace"]["deviceSortMode"]);
-    Ok(current.to_string())
-}
-
 #[cfg(test)]
 mod settings_validation_tests {
     use super::*;
@@ -552,36 +521,6 @@ mod settings_validation_tests {
         assert!(validate_app_settings_content(&value.to_string()).is_err());
     }
     #[test]
-    fn portable_preferences_never_transplant_machine_security_or_business_state() {
-        let mut current = settings();
-        current["interface"]["startOnBoot"] = json!(true);
-        current["interface"]["startupLock"] = json!(true);
-        current["interface"]["autoLockMinutes"] = json!(12);
-        current["workspace"]["windowBounds"] = json!({"x":40,"y":60,"width":1200,"height":800});
-        current["workspace"]["lastView"]["searchQuery"] = json!("private-query");
-        let portable: Value =
-            serde_json::from_str(&portable_settings_content(&current.to_string()).unwrap())
-                .unwrap();
-        assert_eq!(portable["interface"]["startOnBoot"], false);
-        assert_eq!(portable["interface"]["startupLock"], false);
-        assert_eq!(portable["workspace"]["windowBounds"], Value::Null);
-        assert_eq!(portable["workspace"]["lastView"]["searchQuery"], "");
-        let mut incoming = settings();
-        incoming["interface"]["theme"] = json!("dark");
-        incoming["passwordGenerator"]["length"] = json!(12);
-        let merged: Value = serde_json::from_str(
-            &merge_portable_settings(&current.to_string(), &incoming.to_string()).unwrap(),
-        )
-        .unwrap();
-        assert_eq!(merged["interface"]["theme"], "dark");
-        assert_eq!(merged["interface"]["startOnBoot"], true);
-        assert_eq!(merged["interface"]["startupLock"], true);
-        assert_eq!(merged["interface"]["autoLockMinutes"], 12);
-        assert_eq!(merged["workspace"]["windowBounds"]["x"], 40);
-        assert_eq!(merged["passwordGenerator"]["length"], 12);
-        assert_eq!(merged["workspace"]["lastView"]["searchQuery"], "");
-    }
-    #[test]
     fn persisted_preferences_and_state_are_strictly_validated() {
         let (preferences, state) = split_settings_content(&settings().to_string()).unwrap();
         let mut invalid: Value = serde_json::from_str(&preferences).unwrap();
@@ -600,22 +539,5 @@ mod settings_validation_tests {
             .unwrap()
             .1
             .is_none());
-    }
-    #[test]
-    fn empty_views_preserve_selected_device_sort_for_portable_and_merged_preferences() {
-        for mode in ["nameAsc", "typeAsc"] {
-            let mut source = settings();
-            source["workspace"]["deviceSortMode"] = json!(mode);
-            let portable: Value =
-                serde_json::from_str(&portable_settings_content(&source.to_string()).unwrap())
-                    .unwrap();
-            assert_eq!(portable["workspace"]["lastView"]["sortMode"], mode);
-            let merged: Value = serde_json::from_str(
-                &merge_portable_settings(&settings().to_string(), &source.to_string()).unwrap(),
-            )
-            .unwrap();
-            assert_eq!(merged["workspace"]["deviceSortMode"], mode);
-            assert_eq!(merged["workspace"]["lastView"]["sortMode"], mode);
-        }
     }
 }

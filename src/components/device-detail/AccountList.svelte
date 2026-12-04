@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 设备账号列表，处理当前账号切换和批量选择交互。
   import IconCheck from "@tabler/icons-svelte/icons/check";
   import IconListCheck from "@tabler/icons-svelte/icons/list-check";
   import IconDeselect from "@tabler/icons-svelte/icons/deselect";

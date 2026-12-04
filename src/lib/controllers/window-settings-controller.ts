@@ -1,3 +1,5 @@
+// 应用原生窗口主题，并恢复和记录窗口位置与尺寸。
+
 import { isTauri } from "@tauri-apps/api/core";
 import { availableMonitors, getCurrentWindow, PhysicalPosition, PhysicalSize } from "@tauri-apps/api/window";
 import type { AppSettings, ThemePreference } from "../types";

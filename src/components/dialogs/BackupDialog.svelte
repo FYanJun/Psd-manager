@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 加密备份弹窗，收集备份密码并展示恢复预览和操作状态。
   import ModalFrame from "../ModalFrame.svelte";
   import ClearableInput from "../ClearableInput.svelte";
   import type { BackupView } from "../../lib/controllers/backup-controller";

@@ -1,6 +1,8 @@
+// 解析和校验导入配置，生成变更摘要与冲突确认数据。
+
 import { ConfigImportError, formatConfigSummary, getConfigSummary, parseConfigContentWithFallback } from "./config";
 import { assertPersistableConfig } from "./config/validation";
-import { findXlsxDeviceConflicts, formatConfigDiffCount, getConfigDiffSummary, mergeMissingImportedConfig } from "./vault-recovery";
+import { findXlsxDeviceConflicts, formatConfigDiffCount, getConfigDiffSummary, mergeMissingImportedConfig } from "./config/merge";
 import type { ConfigData, ConfigFormat, ConfigTransferFormat, DeviceTypeMeta, PendingConfirmation, VaultItem } from "./types";
 
 // Pure preparation shared by desktop and browser file entry points.

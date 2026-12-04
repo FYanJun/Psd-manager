@@ -1,3 +1,5 @@
+// 组装账号与改密控制器，并汇总当前账号和批量操作状态。
+
 import { createAccountController } from "./account-controller";
 import { createPasswordController } from "./password-controller";
 import type {

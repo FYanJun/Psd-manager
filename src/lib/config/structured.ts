@@ -1,3 +1,5 @@
+// 读写 JSON 配置，并校验 JSON 与 YAML 共用的结构。
+
 import { APP_TITLE, DEFAULT_ACCOUNT_TAG, DEVICE_IP_ADDRESS_LABEL } from "../constants";
 import type { ConfigData, DeviceAccount, PasswordHistory, VaultItem } from "../types";
 import { getAccounts, iconClassForColor } from "../vault";

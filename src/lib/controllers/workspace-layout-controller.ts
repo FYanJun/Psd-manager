@@ -1,3 +1,5 @@
+// 管理工作区布局比例和分栏拖动。
+
 import {
   GENERATOR_MAX_RATIO,
   GENERATOR_MIN_RATIO,

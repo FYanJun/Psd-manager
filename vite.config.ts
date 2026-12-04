@@ -1,3 +1,5 @@
+// 配置 Vite 的 Svelte 编译和生产构建分包。
+
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig } from "vite";
 

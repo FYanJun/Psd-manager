@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 工作区顶栏，提供设备搜索、批量管理、密码生成器和设置入口。
   import IconChecklist from "@tabler/icons-svelte/icons/checklist";
   import IconChevronDown from "@tabler/icons-svelte/icons/chevron-down";
   import IconSearch from "@tabler/icons-svelte/icons/search";

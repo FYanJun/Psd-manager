@@ -1,7 +1,10 @@
 <script lang="ts">
+  // 设备类型编辑表单，提供名称、颜色和图标预设选择。
   import IconArrowBackUp from "@tabler/icons-svelte/icons/arrow-back-up";
+  import IconCheck from "@tabler/icons-svelte/icons/check";
   import IconSearch from "@tabler/icons-svelte/icons/search";
-  import { Popover } from "bits-ui";
+  import IconSelector from "@tabler/icons-svelte/icons/selector";
+  import { Popover, Select } from "bits-ui";
   import type { FormValidationFeedback } from "../../lib/form-validation";
   import ClearableInput from "../ClearableInput.svelte";
   import DeviceTypeIcon from "../DeviceTypeIcon.svelte";
@@ -17,15 +20,20 @@
   export let saveDeviceType: () => void;
 
   const presetGroups = [...new Set(selectableDeviceTypeIconPresets.map(({ group }) => group))];
+  const allGroups = "all";
+  const presetGroupOptions = [
+    { value: allGroups, label: "全部图标" },
+    ...presetGroups.map(group => ({ value: group, label: group })),
+  ];
   let presetOpen = false;
   let presetSearch = "";
-  let presetGroup = "";
+  let presetGroup = allGroups;
   let presetInput: HTMLInputElement | null = null;
   let presetResults: HTMLDivElement | null = null;
 
   $: formFeedback = validationFeedback?.form === "type" ? validationFeedback : null;
   $: searchKey = presetSearch.toLowerCase().replace(/[\s-]/g, "");
-  $: visibleGroups = presetGroups.filter(group => !presetGroup || presetGroup === group).map(group => ({
+  $: visibleGroups = presetGroups.filter(group => presetGroup === allGroups || presetGroup === group).map(group => ({
     group,
     presets: selectableDeviceTypeIconPresets.filter(option => option.group === group
       && [option.label, option.id, "aliases" in option ? option.aliases : ""]
@@ -38,7 +46,7 @@
     presetOpen = open;
     if (!open) {
       presetSearch = "";
-      presetGroup = "";
+      presetGroup = allGroups;
     }
   }
 
@@ -102,10 +110,27 @@
               <input bind:this={presetInput} bind:value={presetSearch} aria-label="搜索图标名称"
                 placeholder="搜索图标名称" autocomplete="off" onkeydown={focusFirstPreset} />
             </div>
-            <select bind:value={presetGroup} aria-label="图标分类">
-              <option value="">全部图标</option>
-              {#each presetGroups as group (group)}<option value={group}>{group}</option>{/each}
-            </select>
+            <Select.Root type="single" bind:value={presetGroup} items={presetGroupOptions}>
+              <Select.Trigger class="type-icon-preset-category" aria-label="图标分类">
+                <span>{presetGroup === allGroups ? "全部图标" : presetGroup}</span>
+                <IconSelector size={16} aria-hidden="true" />
+              </Select.Trigger>
+              <Select.Portal>
+                <Select.Content class="type-icon-preset-category-options" align="end" sideOffset={8}
+                  collisionPadding={8} strategy="fixed" aria-label="图标分类">
+                  <Select.Viewport class="type-icon-preset-category-list">
+                    {#each presetGroupOptions as { value, label } (value)}
+                      <Select.Item class="type-icon-preset-category-option" {value} {label}>
+                        {#snippet children({ selected })}
+                          <span>{label}</span>
+                          {#if selected}<IconCheck size={16} aria-hidden="true" />{/if}
+                        {/snippet}
+                      </Select.Item>
+                    {/each}
+                  </Select.Viewport>
+                </Select.Content>
+              </Select.Portal>
+            </Select.Root>
           </div>
           <div class="type-icon-preset-results" bind:this={presetResults}>
             {#each visibleGroups as { group, presets } (group)}

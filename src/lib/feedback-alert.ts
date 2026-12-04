@@ -1,3 +1,5 @@
+// 通过 Svelte 上下文共享操作反馈状态和动作。
+
 import { getContext } from "svelte";
 import type { Writable } from "svelte/store";
 import type { StatusViewState } from "./controllers/status-controller";

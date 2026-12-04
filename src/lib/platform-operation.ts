@@ -1,3 +1,5 @@
+// 为平台调用统一转换错误并保留已有错误分类。
+
 import { AppError, type AppErrorKind } from "./app-error";
 import { getErrorMessage } from "./utils";
 

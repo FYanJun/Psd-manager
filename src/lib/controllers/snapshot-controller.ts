@@ -1,6 +1,7 @@
+// 管理数据快照创建、恢复，以及通过快照撤销操作。
+
 import type { StatusOperation, StatusReporter } from "../status-presentation";
 import type { DeviceTypeMeta, PendingConfirmation, VaultItem, VaultSnapshot } from "../types";
-import { createVaultSnapshot } from "../vault-recovery";
 import { getErrorMessage } from "../utils";
 
 type SnapshotState = {
@@ -29,7 +30,13 @@ export function createSnapshotController(port: SnapshotControllerPort) {
   async function createSafetySnapshot(reason: string) {
     const state = port.read();
     const previousSnapshots = state.snapshots;
-    const snapshot = createVaultSnapshot(reason, state.items, state.customDeviceTypes);
+    const snapshot: VaultSnapshot = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+      createdAt: new Date().toISOString(),
+      reason,
+      items: JSON.parse(JSON.stringify(state.items)),
+      customDeviceTypes: JSON.parse(JSON.stringify(state.customDeviceTypes)),
+    };
     port.writeSnapshots([snapshot, ...previousSnapshots].slice(0, 10));
     try {
       await port.persistImmediately();

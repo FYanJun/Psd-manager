@@ -1,3 +1,5 @@
+// 管理加密备份创建、恢复预览、确认与保存流程。
+
 import { validatePersistedVaultState } from "../persisted-vault";
 import { getErrorMessage } from "../utils";
 import type { PersistedVaultState, VaultSnapshot } from "../types";
@@ -26,7 +28,7 @@ type BackupPort = {
   close(): void;
 };
 export type BackupPlatform = {
-  encode(vault: string, settings: string | null, password: string): Promise<string>;
+  encode(vault: string, password: string): Promise<string>;
   decode(content: string, password: string): Promise<{ vault: string; settings: string | null }>;
   chooseSave(): Promise<string | null>;
   chooseOpen(): Promise<string | null>;
@@ -86,7 +88,7 @@ export function createBackupController(port: BackupPort, platform: BackupPlatfor
         if (!current(id)) return;
         ensureAvailable();
         const vault = JSON.stringify(port.capture());
-        const encoded = await platform.encode(vault, null, password);
+        const encoded = await platform.encode(vault, password);
         if (!current(id)) return;
         await platform.write(path, encoded);
         if (!current(id)) return;

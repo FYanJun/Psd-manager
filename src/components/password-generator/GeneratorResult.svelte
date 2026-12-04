@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 生成结果区，展示可显隐的密码并提供重新生成和复制操作。
   import IconCopy from "@tabler/icons-svelte/icons/copy";
   import IconEye from "@tabler/icons-svelte/icons/eye";
   import IconEyeOff from "@tabler/icons-svelte/icons/eye-off";

@@ -1,3 +1,4 @@
+//! 设置持久化模块，负责读取、保存、重置应用设置及恢复受损文件。
 use crate::private_files::{
     replace_file_with_rollback, restrict_private_file, sync_parent_directory,
 };

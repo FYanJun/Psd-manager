@@ -1,3 +1,5 @@
+// 集中定义应用默认偏好、工作区尺寸和设备类型配色。
+
 import type { DeviceType, DeviceTypeMeta } from "./types";
 
 export const APP_TITLE = "密码管理器";

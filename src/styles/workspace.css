@@ -1,4 +1,4 @@
-/* Workspace, sidebar, list, and responsive asset rows. */
+/* 定义三栏工作区、侧栏、设备列表和列表行布局。 */
 .app-shell {
   display: grid;
   grid-template-columns:

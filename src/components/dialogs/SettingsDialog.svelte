@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 设置页内容，呈现通用、安全、数据和关于分区的设置项。
   import IconArchiveRestore from "@tabler/icons-svelte/icons/archive-restore";
   import IconInfoSquareRounded from "@tabler/icons-svelte/icons/info-square-rounded";
   import IconCopy from "@tabler/icons-svelte/icons/copy";

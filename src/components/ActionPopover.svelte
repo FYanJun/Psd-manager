@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 操作菜单入口，按当前上下文呈现业务菜单或文本编辑菜单。
   import IconClipboard from "@tabler/icons-svelte/icons/clipboard";
   import IconCopy from "@tabler/icons-svelte/icons/copy";
   import IconEraser from "@tabler/icons-svelte/icons/eraser";

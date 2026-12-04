@@ -1,3 +1,5 @@
+// 定义页面与组件之间传递的视图数据和操作接口。
+
 import type { DeviceTypeIconPreset } from "./device-type-icon-presets";
 import type {
   ActivePopover,
@@ -310,7 +312,6 @@ export type PasswordGeneratorActions = {
   setGeneratorMinimumSymbols(value: number | string): void;
   setAllowedSymbols(value: string): void;
   setExcludedCharacters(value: string): void;
-  updateGeneratorLengthFromSlider(event: Event): void;
   handleGeneratorLengthInput(value: string): void;
   commitGeneratorLengthInput(): void;
   handleGeneratorLengthKeydown(event: KeyboardEvent): void;

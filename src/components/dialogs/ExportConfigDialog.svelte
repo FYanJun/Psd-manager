@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 配置导出表单，选择文件格式并在需要时收集主密码。
   import { tick } from "svelte";
   import { RadioGroup } from "bits-ui";
   import IconCheck from "@tabler/icons-svelte/icons/check";

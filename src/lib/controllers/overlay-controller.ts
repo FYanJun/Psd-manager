@@ -1,3 +1,5 @@
+// 管理弹层和右键菜单，并在菜单操作时保留选区。
+
 import type {
   ActiveDialog,
   ActivePopover,
@@ -11,6 +13,15 @@ import type {
 import { captureEditableSelection, restoreEditableSelection, type EditableSelection } from "../editable-context";
 
 const EDITABLE_CONTEXT_SELECTOR = "input:not([type]), input[type='text'], input[type='search'], input[type='password'], input[type='email'], input[type='url'], input[type='tel'], input[type='number'], textarea";
+const CONTEXT_COORDINATE_TOLERANCE = 1;
+
+type DocumentSelection = { range: Range; backward: boolean } | null;
+type ContextPress = {
+  target: Element;
+  x: number;
+  y: number;
+  selection: { kind: "editable"; value: EditableSelection } | { kind: "document"; value: DocumentSelection };
+};
 
 export type OverlayState = {
   activeDialog: ActiveDialog;
@@ -50,6 +61,33 @@ function isDomElement(target: EventTarget | null): target is Element {
   return typeof Element !== "undefined" && target instanceof Element;
 }
 
+function isContextMousePress(event: MouseEvent) {
+  return event.button === 2 || (event.button === 0 && event.ctrlKey);
+}
+
+function captureDocumentSelection(selection: Selection | null): DocumentSelection {
+  if (!selection?.rangeCount) return null;
+  const range = selection.getRangeAt(0).cloneRange();
+  const backward = selection.anchorNode === range.endContainer && selection.anchorOffset === range.endOffset;
+  return { range, backward };
+}
+
+function restoreDocumentSelection(selection: Selection | null, snapshot: DocumentSelection) {
+  if (!selection) return;
+  if (!snapshot) {
+    if (selection.rangeCount) selection.removeAllRanges();
+    return;
+  }
+
+  const { range: { startContainer, startOffset, endContainer, endOffset }, backward } = snapshot;
+  const [anchor, anchorOffset, focus, focusOffset] = backward
+    ? [endContainer, endOffset, startContainer, startOffset] as const
+    : [startContainer, startOffset, endContainer, endOffset] as const;
+  if (selection.anchorNode === anchor && selection.anchorOffset === anchorOffset
+    && selection.focusNode === focus && selection.focusOffset === focusOffset) return;
+  selection.setBaseAndExtent(anchor, anchorOffset, focus, focusOffset);
+}
+
 export function getBusinessMenuOrigin(position: PopoverPosition) {
   return position.reference
     ?? position.contextElement?.closest<HTMLElement>("button, input, textarea, [tabindex]");
@@ -77,7 +115,7 @@ function getEditableContextKind(target: Element): EditableContextKind | null {
 
 export function createOverlayController(port: OverlayControllerPort) {
   let mounted = false;
-  let pendingRightClick: { target: Element; x: number; y: number; selection: EditableSelection } | null = null;
+  let pendingRightClick: ContextPress | null = null;
 
   function getPopoverPosition(trigger: HTMLElement): PopoverPosition {
     const rect = trigger.getBoundingClientRect();
@@ -202,30 +240,24 @@ export function createOverlayController(port: OverlayControllerPort) {
     });
   }
 
-  function handleEditableMouseDown(event: MouseEvent) {
-    if (pendingRightClick) return;
-    const pointerTarget = isDomElement(event.target) ? event.target : null;
-    const contextPress = event.button === 2 || (event.button === 0 && event.ctrlKey);
-    const editableTarget = contextPress
-      ? pointerTarget?.closest(EDITABLE_CONTEXT_SELECTOR)
-      : null;
-    const editableKind = editableTarget ? getEditableContextKind(editableTarget) : null;
-    if (editableTarget && editableKind) {
-      const input = editableTarget as HTMLInputElement;
-      const selection = captureEditableSelection(input);
-      pendingRightClick = {
-        target: editableTarget,
-        x: event.clientX,
-        y: event.clientY,
-        selection,
-      };
-      port.setEditableContextTarget(editableTarget);
-    }
+  function handleGlobalMouseDown(event: MouseEvent) {
+    if (pendingRightClick || !isContextMousePress(event) || !isDomElement(event.target)) return;
+    const target = event.target;
+    const editableTarget = target.closest<HTMLInputElement | HTMLTextAreaElement>(EDITABLE_CONTEXT_SELECTOR);
+    pendingRightClick = {
+      target: editableTarget ?? target,
+      x: event.clientX,
+      y: event.clientY,
+      selection: editableTarget
+        ? { kind: "editable", value: captureEditableSelection(editableTarget) }
+        : { kind: "document", value: captureDocumentSelection(target.ownerDocument.getSelection()) },
+    };
+    if (editableTarget) port.setEditableContextTarget(editableTarget);
   }
 
   function handleGlobalPointerDown(event: PointerEvent) {
     pendingRightClick = null;
-    handleEditableMouseDown(event);
+    handleGlobalMouseDown(event);
     closePopoverWhenPointerLeavesMenu(event);
   }
 
@@ -237,15 +269,20 @@ export function createOverlayController(port: OverlayControllerPort) {
     const editableTarget = targetElement?.closest(EDITABLE_CONTEXT_SELECTOR);
     const editableKind = editableTarget ? getEditableContextKind(editableTarget) : null;
     const state = port.read();
+    // Pointer and mouse events for the same click can round CSS coordinates differently.
+    const snapshot = pressed && pressed.target === (editableTarget ?? targetElement) && isContextMousePress(event)
+      && Math.abs(pressed.x - event.clientX) <= CONTEXT_COORDINATE_TOLERANCE
+      && Math.abs(pressed.y - event.clientY) <= CONTEXT_COORDINATE_TOLERANCE
+      ? pressed.selection : null;
 
     if (editableTarget && editableKind) {
       event.preventDefault();
-      const preservedSelection = pressed?.target === editableTarget && pressed.x === event.clientX && pressed.y === event.clientY;
+      const preservedSelection = snapshot?.kind === "editable" ? snapshot.value : null;
       const input = editableTarget as HTMLInputElement;
-      if (preservedSelection) restoreEditableSelection(input, pressed.selection);
+      if (preservedSelection) restoreEditableSelection(input, preservedSelection);
       else port.setEditableContextTarget(editableTarget);
       const isHiddenPassword = editableKind === "password" && input.type === "password";
-      const hasSelection = preservedSelection ? pressed.selection.start !== pressed.selection.end
+      const hasSelection = preservedSelection ? preservedSelection.start !== preservedSelection.end
         : editableKind === "number" ? Boolean(input.value) : input.selectionStart !== input.selectionEnd;
       const editableContext = {
         kind: editableKind,
@@ -271,6 +308,11 @@ export function createOverlayController(port: OverlayControllerPort) {
       return;
     }
 
+    if (targetElement && snapshot?.kind === "document") {
+      // WebKit may select a word before delivering contextmenu, including on read-only text.
+      restoreDocumentSelection(targetElement.ownerDocument.getSelection(), snapshot.value);
+    }
+
     if (targetElement?.closest("select, [contenteditable='true'], input[type='date'], input[type='datetime-local'], input[type='month'], input[type='week'], input[type='time'], input[type='color']")) {
       event.preventDefault();
       port.write({ activePopover: null, editableContext: null });
@@ -289,7 +331,7 @@ export function createOverlayController(port: OverlayControllerPort) {
     if (mounted) return;
     mounted = true;
     window.addEventListener("pointerdown", handleGlobalPointerDown, true);
-    window.addEventListener("mousedown", handleEditableMouseDown, true);
+    window.addEventListener("mousedown", handleGlobalMouseDown, true);
     window.addEventListener("contextmenu", handleGlobalContextMenu, true);
   }
 
@@ -298,13 +340,11 @@ export function createOverlayController(port: OverlayControllerPort) {
     mounted = false;
     pendingRightClick = null;
     window.removeEventListener("pointerdown", handleGlobalPointerDown, true);
-    window.removeEventListener("mousedown", handleEditableMouseDown, true);
+    window.removeEventListener("mousedown", handleGlobalMouseDown, true);
     window.removeEventListener("contextmenu", handleGlobalContextMenu, true);
   }
 
   return {
-    getPopoverPosition,
-    getPointerPopoverPosition,
     openPopover,
     openTypeContextMenu,
     openDeviceContextMenu,
@@ -313,11 +353,10 @@ export function createOverlayController(port: OverlayControllerPort) {
     openTypeBlankContextMenu,
     openDeviceListBlankContextMenu,
     openDetailBlankContextMenu,
-    closePopoverWhenPointerLeavesMenu,
     closeOverlays,
     cancelPendingConfirmation,
     handleGlobalPointerDown,
-    handleEditableMouseDown,
+    handleGlobalMouseDown,
     handleGlobalContextMenu,
     mount,
     destroy,

@@ -1,4 +1,6 @@
 <script lang="ts">
+  // 生成器字符规则区，选择字符类别并配置允许的符号。
+  import { Checkbox } from "bits-ui";
   import ClearableInput from "../ClearableInput.svelte";
   import { INPUT_LIMITS, sanitizeGeneratorSymbols } from "../../lib/input-validation";
   import type { PasswordGeneratorActions } from "../../lib/view-models";
@@ -16,10 +18,18 @@
   <h3>字符类型</h3>
 
   <div class="switch-list">
-    <label><input type="checkbox" bind:checked={useUpper} on:change={generatePassword} /> 大写字母 A-Z</label>
-    <label><input type="checkbox" bind:checked={useLower} on:change={generatePassword} /> 小写字母 a-z</label>
-    <label><input type="checkbox" bind:checked={useNumbers} on:change={generatePassword} /> 数字 0-9</label>
-    <label><input type="checkbox" bind:checked={useSymbols} on:change={generatePassword} /> 符号</label>
+    <Checkbox.Root class="checkbox-label" bind:checked={useUpper} onCheckedChange={generatePassword}>
+      <span class="checkbox-mark" aria-hidden="true"></span>大写字母 A-Z
+    </Checkbox.Root>
+    <Checkbox.Root class="checkbox-label" bind:checked={useLower} onCheckedChange={generatePassword}>
+      <span class="checkbox-mark" aria-hidden="true"></span>小写字母 a-z
+    </Checkbox.Root>
+    <Checkbox.Root class="checkbox-label" bind:checked={useNumbers} onCheckedChange={generatePassword}>
+      <span class="checkbox-mark" aria-hidden="true"></span>数字 0-9
+    </Checkbox.Root>
+    <Checkbox.Root class="checkbox-label" bind:checked={useSymbols} onCheckedChange={generatePassword}>
+      <span class="checkbox-mark" aria-hidden="true"></span>符号
+    </Checkbox.Root>
   </div>
 
   <label class="text-control">

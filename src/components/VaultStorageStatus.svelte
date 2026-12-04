@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 资产库状态页，显示加载、读写错误并提供重试、恢复或退出入口。
   import { tick } from "svelte";
   import { AlertDialog, Dialog } from "bits-ui";
   import IconAlertTriangle from "@tabler/icons-svelte/icons/alert-triangle";

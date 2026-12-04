@@ -1,3 +1,5 @@
+// 校验和规范化应用偏好，并提供读取、保存与重置入口。
+
 import { platformOperation } from "./platform-operation";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import {

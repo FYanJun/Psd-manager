@@ -1,3 +1,4 @@
+//! 密码派生模块，负责密码规则、Argon2 参数校验和密钥派生。
 use argon2::{Algorithm, Argon2, Params, Version};
 use serde::{Deserialize, Serialize};
 

@@ -1,4 +1,4 @@
-//! Opt-in pressure tests using synthetic records in fresh temporary directories.
+//! 按需运行的资产库压力测试，在临时目录用虚构数据验证写入和备份恢复。
 use crate::encrypted_backup::{create_backup, open_backup};
 use crate::vault_read::{
     decrypt_vault_file, load_existing_vault, load_valid_vault_file, VaultSource,
@@ -215,7 +215,7 @@ fn stress_snapshot_and_independent_backup_roundtrip() {
     let save_ms = milliseconds(started);
     assert_eq!(load_valid_vault_file(&primary, &key).unwrap(), saved);
     let started = Instant::now();
-    let encrypted_backup = create_backup(&saved, None, "isolated-stress-password-2026").unwrap();
+    let encrypted_backup = create_backup(&saved, "isolated-stress-password-2026").unwrap();
     let export_ms = milliseconds(started);
     let backup_file = scratch.0.join("synthetic.psdbackup");
     fs::write(&backup_file, &encrypted_backup).unwrap();

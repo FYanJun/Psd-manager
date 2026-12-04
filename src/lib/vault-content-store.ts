@@ -1,3 +1,5 @@
+// 定义资产库读写接口，并实现会话内的浏览器预览存储。
+
 import { parsePersistedVaultContent, validatePersistedVaultState } from "./persisted-vault";
 import { AppError } from "./app-error";
 

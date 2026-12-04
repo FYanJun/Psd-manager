@@ -1,3 +1,5 @@
+// 根据锚点和可用空间选择弹层展开方向。
+
 type FloatingSideOptions = {
   anchor: HTMLElement | null | undefined;
   preferredHeight: number;

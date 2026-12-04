@@ -1,3 +1,4 @@
+//! 资产库写入模块，校验修订号并加密提交数据，轮换安全备份。
 use crate::private_files::{restrict_private_file, sync_parent_directory};
 use crate::vault_read::{decrypt_vault_file, load_existing_vault, VaultSource};
 use crate::vault_validation::validate_vault_payload;

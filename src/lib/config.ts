@@ -1,3 +1,5 @@
+// 提供 JSON 和 YAML 配置的读写入口，以及格式识别和摘要生成。
+
 import { APP_TITLE } from "./constants";
 import type { ConfigData, ConfigSummary, ConfigFormat, ConfigTransferFormat, DeviceTypeMeta, VaultItem } from "./types";
 import { countVaultAccounts, countVaultHistory } from "./vault";

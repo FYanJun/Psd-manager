@@ -1,3 +1,5 @@
+// 提供值读取、日期格式化和设备模糊搜索的通用函数。
+
 import type { VaultItem } from "./types";
 
 export function readString(value: unknown, fallback = "") {

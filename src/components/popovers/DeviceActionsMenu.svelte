@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 设备操作菜单，提供编辑、复制、删除和排序入口。
   import IconArrowsSort from "@tabler/icons-svelte/icons/arrows-sort";
   import IconCopy from "@tabler/icons-svelte/icons/copy";
   import IconPencil from "@tabler/icons-svelte/icons/pencil";

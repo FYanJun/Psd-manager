@@ -1,3 +1,4 @@
+//! 独立加密备份模块，负责备份内容校验、加密生成和解密读取。
 use crate::password_kdf::{
     derive_password_key, password_lock_parameters, validate_master_password, PasswordKdfParameters,
     PASSWORD_SALT_LENGTH,
@@ -88,15 +89,15 @@ fn validate_envelope(envelope: &BackupEnvelope) -> Result<(), String> {
     Ok(())
 }
 
-pub(crate) fn create_backup(
-    vault_content: &str,
-    settings_content: Option<&str>,
-    password: &str,
-) -> Result<String, String> {
+pub(crate) fn create_backup(vault_content: &str, password: &str) -> Result<String, String> {
     validate_backup_password(password)?;
-    let payload = normalized_payload(vault_content, settings_content)?;
+    let payload = normalized_payload(vault_content, None)?;
     let plaintext =
         serde_json::to_vec(&payload).map_err(|error| format!("无法编码备份内容：{error}"))?;
+    encrypt_backup_payload(&plaintext, password)
+}
+
+fn encrypt_backup_payload(plaintext: &[u8], password: &str) -> Result<String, String> {
     if plaintext.len() > MAX_BACKUP_PLAINTEXT_BYTES {
         return Err("备份内容过大，无法生成加密备份".to_string());
     }
@@ -110,7 +111,7 @@ pub(crate) fn create_backup(
         .encrypt(
             &nonce,
             Payload {
-                msg: &plaintext,
+                msg: plaintext,
                 aad: BACKUP_AAD,
             },
         )
@@ -229,7 +230,7 @@ mod tests {
     }
 
     #[test]
-    fn round_trip_preserves_complete_vault_and_optional_settings() {
+    fn round_trip_preserves_complete_vault_and_reads_legacy_preferences() {
         let mut source_vault = vault();
         let device = &mut source_vault["items"][0];
         device["serialNumber"] = json!("fictional-serial-number");
@@ -241,13 +242,7 @@ mod tests {
         source_vault["snapshots"][0]["items"] = source_vault["items"].clone();
         source_vault["customDeviceTypes"][0]["iconPreset"] = json!("switch-h3c");
         source_vault["snapshots"][0]["customDeviceTypes"][0]["iconPreset"] = json!("switch-cisco");
-        let source_settings = settings();
-        let encoded = create_backup(
-            &source_vault.to_string(),
-            Some(&source_settings.to_string()),
-            PASSWORD,
-        )
-        .unwrap();
+        let encoded = create_backup(&source_vault.to_string(), PASSWORD).unwrap();
         assert!(!encoded.contains("fictional backup test"));
         assert!(!encoded.contains("fictional-current-secret"));
         assert!(!encoded.contains("fictional-old-secret"));
@@ -258,17 +253,26 @@ mod tests {
             serde_json::from_str::<Value>(&restored.vault).unwrap(),
             source_vault
         );
+        assert!(restored.settings.is_none());
+
+        let source_settings = settings();
+        let legacy_payload = json!({"vault": &source_vault, "settings": &source_settings});
+        let encoded =
+            encrypt_backup_payload(legacy_payload.to_string().as_bytes(), PASSWORD).unwrap();
+        let restored = open_backup(&encoded, PASSWORD).unwrap();
+        assert_eq!(
+            serde_json::from_str::<Value>(&restored.vault).unwrap(),
+            source_vault
+        );
         assert_eq!(
             serde_json::from_str::<Value>(&restored.settings.unwrap()).unwrap(),
             source_settings
         );
-        let encoded = create_backup(&source_vault.to_string(), None, PASSWORD).unwrap();
-        assert!(open_backup(&encoded, PASSWORD).unwrap().settings.is_none());
     }
 
     #[test]
     fn wrong_password_and_ciphertext_tampering_never_return_content() {
-        let encoded = create_backup(&vault().to_string(), None, PASSWORD).unwrap();
+        let encoded = create_backup(&vault().to_string(), PASSWORD).unwrap();
         assert!(open_backup(&encoded, "wrong-backup-password")
             .unwrap_err()
             .contains("备份密码不正确"));
@@ -282,8 +286,8 @@ mod tests {
 
     #[test]
     fn every_backup_uses_new_salt_nonce_and_ciphertext() {
-        let first = create_backup(&vault().to_string(), None, PASSWORD).unwrap();
-        let second = create_backup(&vault().to_string(), None, PASSWORD).unwrap();
+        let first = create_backup(&vault().to_string(), PASSWORD).unwrap();
+        let second = create_backup(&vault().to_string(), PASSWORD).unwrap();
         let first: Value = serde_json::from_str(&first).unwrap();
         let second: Value = serde_json::from_str(&second).unwrap();
         for field in ["salt", "nonce", "ciphertext"] {
@@ -330,7 +334,7 @@ mod tests {
             open_backup(&oversized, PASSWORD).unwrap_err(),
             "加密备份文件不能超过 100 MB"
         );
-        assert!(create_backup(&oversized, None, PASSWORD)
+        assert!(create_backup(&oversized, PASSWORD)
             .unwrap_err()
             .contains("备份内容过大"));
         let invalid = BackupEnvelope {
@@ -345,10 +349,9 @@ mod tests {
 
     #[test]
     fn source_data_and_password_policy_are_validated() {
-        assert!(create_backup("{}", None, PASSWORD).is_err());
-        assert!(create_backup(&vault().to_string(), Some("{}"), PASSWORD).is_err());
+        assert!(create_backup("{}", PASSWORD).is_err());
         for password in ["short", "1234567\n"] {
-            let error = create_backup(&vault().to_string(), None, password).unwrap_err();
+            let error = create_backup(&vault().to_string(), password).unwrap_err();
             assert!(error.contains("备份密码"));
             assert!(!error.contains("主密码"));
         }

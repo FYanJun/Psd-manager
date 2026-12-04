@@ -1,3 +1,5 @@
+// 定义设备、账号、资产库、偏好和界面操作的共享类型。
+
 import type { DeviceTypeIconPreset } from "./device-type-icon-presets";
 
 export type DeviceType = string;

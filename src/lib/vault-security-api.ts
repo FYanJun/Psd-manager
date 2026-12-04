@@ -1,3 +1,5 @@
+// 封装原生资产库的锁定、解锁、主密码管理和恢复命令。
+
 import { platformOperation } from "./platform-operation";
 
 type Invoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;

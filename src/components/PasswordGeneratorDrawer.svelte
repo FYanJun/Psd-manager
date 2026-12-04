@@ -1,4 +1,5 @@
 <script context="module" lang="ts">
+  // 密码生成器抽屉，组合生成规则、结果和密码填充操作。
   let nextGeneratorId = 0;
 </script>
 
@@ -86,7 +87,6 @@
   let setGeneratorMinimumSymbols: PasswordGeneratorActions["setGeneratorMinimumSymbols"];
   let setAllowedSymbols: PasswordGeneratorActions["setAllowedSymbols"];
   let setExcludedCharacters: PasswordGeneratorActions["setExcludedCharacters"];
-  let updateGeneratorLengthFromSlider: PasswordGeneratorActions["updateGeneratorLengthFromSlider"];
   let handleGeneratorLengthInput: PasswordGeneratorActions["handleGeneratorLengthInput"];
   let commitGeneratorLengthInput: PasswordGeneratorActions["commitGeneratorLengthInput"];
   let handleGeneratorLengthKeydown: PasswordGeneratorActions["handleGeneratorLengthKeydown"];
@@ -96,7 +96,7 @@
   $: ({ canUseGeneratorForCurrentAccount, canUseGeneratorForBulkUpdate, selectedItem, selectedAccount, itemCount } = view);
   $: ({ closeGeneratorPanel, startGeneratorResize, generatePassword, copyGeneratedPassword,
     setGeneratorLength, setGeneratorMinimumNumbers, setGeneratorMinimumSymbols, setAllowedSymbols,
-    setExcludedCharacters, updateGeneratorLengthFromSlider, handleGeneratorLengthInput,
+    setExcludedCharacters, handleGeneratorLengthInput,
     commitGeneratorLengthInput, handleGeneratorLengthKeydown, useGeneratedPasswordForCurrentDevice,
     useGeneratedPasswordForBulkUpdate } = actions);
 </script>
@@ -148,7 +148,6 @@
       {setGeneratorLength}
       {setGeneratorMinimumNumbers}
       {setGeneratorMinimumSymbols}
-      {updateGeneratorLengthFromSlider}
       {handleGeneratorLengthInput}
       {commitGeneratorLengthInput}
       {handleGeneratorLengthKeydown}

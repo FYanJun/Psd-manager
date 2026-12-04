@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 可清空的多行输入组件，处理输入限制和字段错误提示。
   import { tick } from "svelte";
   import { createUuid } from "../lib/uuid";
   import IconX from "@tabler/icons-svelte/icons/x";

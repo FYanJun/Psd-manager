@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 生成器底部操作区，提供返回表单和填充所生成密码的操作。
   import IconArrowLeft from "@tabler/icons-svelte/icons/arrow-left";
   import IconKey from "@tabler/icons-svelte/icons/key";
   import IconUsers from "@tabler/icons-svelte/icons/users";

@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 设备账号改密表单，展示选定目标并收集新密码和更新原因。
   import IconWand from "@tabler/icons-svelte/icons/wand";
   import ClearableInput from "../ClearableInput.svelte";
   import DeviceTypeIcon from "../DeviceTypeIcon.svelte";

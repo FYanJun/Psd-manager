@@ -1,3 +1,4 @@
+//! 系统托盘模块，安装菜单并转发打开窗口、锁定和退出操作。
 use crate::{native_window::restore_main_window, request_application_exit};
 #[cfg(target_os = "windows")]
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};

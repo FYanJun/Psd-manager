@@ -1,4 +1,4 @@
-/* Device detail pane, account list, and password history presentation. */
+/* 定义设备详情、账号列表和密码历史的样式。 */
 .detail-pane {
   --panel-padding: 12px;
   --panel-gap: 12px;

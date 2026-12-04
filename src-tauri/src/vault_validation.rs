@@ -1,3 +1,4 @@
+//! 资产库校验模块，检查设备、账号、密码历史、快照和修订号的持久化结构。
 use serde_json::Value;
 
 const DEVICE_TYPE_ICON_PRESETS: &[&str] = &[

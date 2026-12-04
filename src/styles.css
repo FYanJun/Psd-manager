@@ -1,3 +1,4 @@
+/* 全局样式入口，按顺序装配设计变量、功能样式和交互规则。 */
 @import "./styles/tokens.css";
 @import "./styles/workspace.css";
 @import "./styles/shared-controls.css";

@@ -1,3 +1,4 @@
+/* 定义全局提示浮层的外观和尺寸。 */
 .global-tooltip {
   z-index: 1000;
   width: max-content;

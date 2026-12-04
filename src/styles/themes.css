@@ -1,4 +1,4 @@
-/* User-selectable application appearance. Typography tokens live in tokens.css. */
+/* 定义浅色、深色及跟随系统主题的外观变量，基础字号在 tokens.css 中定义。 */
 html[data-theme="dark"] {
   color-scheme: dark;
   --weight-medium: 400;

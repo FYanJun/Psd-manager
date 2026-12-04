@@ -1,3 +1,5 @@
+// 设置 Excel 导出的列宽、行高和单元格文本样式。
+
 import { CFB, utils, write, type WorkBook } from "xlsx";
 
 const DEFAULT_ROW_HEIGHT = 18;

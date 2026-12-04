@@ -1,3 +1,5 @@
+// 负责设备增删改、表单校验和批量编辑。
+
 import type { StatusOperation, StatusReporter } from "../status-presentation";
 import type { ReportFormValidationError } from "../form-validation";
 import { formatDateTime } from "../utils";

@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 设备排序菜单，标记并切换当前排序方式。
   import IconSortAscendingLetters from "@tabler/icons-svelte/icons/sort-ascending-letters";
   import IconClockDown from "@tabler/icons-svelte/icons/clock-down";
   import IconTags from "@tabler/icons-svelte/icons/tags";

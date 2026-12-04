@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 设备类型选择器，提供可搜索的候选列表和类型选择交互。
   import DeviceTypeIcon from "./DeviceTypeIcon.svelte";
   import IconCheck from "@tabler/icons-svelte/icons/check";
   import IconSelector from "@tabler/icons-svelte/icons/selector";

@@ -1,3 +1,5 @@
+// 负责设备类型表单、增删改与操作确认。
+
 import type { StatusOperation, StatusReporter } from "../status-presentation";
 import type { ReportFormValidationError } from "../form-validation";
 import { fallbackDeviceTypeMeta, typeColorOptions } from "../constants";

@@ -1,3 +1,5 @@
+// 管理设备类型、设备选择、搜索和排序等导航状态。
+
 import type { ActivePopover, DeviceType, SortMode, VaultItem } from "../types";
 
 export type NavigationState = {

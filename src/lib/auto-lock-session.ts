@@ -1,3 +1,5 @@
+// 按活动状态管理资产库自动锁定计时。
+
 export type AutoLockSession = {
   schedule(): void;
   clear(): void;

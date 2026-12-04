@@ -1,4 +1,4 @@
-/* Shared visual contracts applied after component and theme styles. */
+/* 在组件和主题样式之后应用共享的焦点、反馈和排版规则。 */
 :where(*, *::before, *::after) {
   font-variant-numeric: lining-nums tabular-nums;
 }
@@ -12,8 +12,7 @@
 :where(h1, h2, h3, h4, h5, h6, [role="heading"],
   .account-empty-state strong, .settings-action-row strong,
   .confirmation-target-copy > strong,
-  .confirmation-recovery strong, .confirmation-body > strong,
-  .vault-directory > strong, #vault-storage-confirm-title) {
+  .confirmation-recovery strong, .confirmation-body > strong) {
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
@@ -184,8 +183,7 @@ button:where(:not(:disabled):not(.danger-button):not(.tool-button.accent):not(.d
 }
 
 :where(button.selected, [role="option"].selected, [role="option"][aria-selected="true"],
-  [role="menuitemradio"][aria-checked="true"], [role="tab"][aria-selected="true"],
-  input[type="checkbox"]:checked + *, input[type="radio"]:checked + *) {
+  [role="menuitemradio"][aria-checked="true"], [role="tab"][aria-selected="true"]) {
   animation: selection-settle 240ms cubic-bezier(0.34, 1.42, 0.64, 1);
 }
 
@@ -235,8 +233,7 @@ button:where(:not(:disabled):not(.danger-button):not(.tool-button.accent):not(.d
 
 @media (prefers-reduced-motion: reduce) {
   :where(button.selected, [role="option"].selected, [role="option"][aria-selected="true"],
-    [role="menuitemradio"][aria-checked="true"], [role="tab"][aria-selected="true"],
-    input[type="checkbox"]:checked + *, input[type="radio"]:checked + *) {
+    [role="menuitemradio"][aria-checked="true"], [role="tab"][aria-selected="true"]) {
     animation: none !important;
   }
 }

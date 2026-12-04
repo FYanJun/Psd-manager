@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 设备分类侧栏，展示各类设备数量并提供切换和分类管理入口。
   import IconArrowsSort from "@tabler/icons-svelte/icons/arrows-sort";
   import IconLayoutSidebarLeftCollapse from "@tabler/icons-svelte/icons/layout-sidebar-left-collapse";
   import IconLayoutSidebarLeftExpand from "@tabler/icons-svelte/icons/layout-sidebar-left-expand";

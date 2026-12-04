@@ -1,3 +1,5 @@
+// 协调配置文件选取、导入预览、导出授权和保存。
+
 import type { StatusOperation, StatusReporter } from "../status-presentation";
 import { prepareConfigImport, prepareConfigImportData } from "../config-import-preview";
 import { isTauri } from "@tauri-apps/api/core";
@@ -163,7 +165,8 @@ export function createConfigTransferController(port: ConfigTransferPort) {
 
   function tryRequestApplyConfig(content: string, format: ConfigFormat) {
     try {
-      requestApplyConfig(content, format);
+      const { config, format: detectedFormat, confirmation } = prepareConfigImport(port.read(), content, format);
+      stageConfigImport(config, detectedFormat, confirmation);
     } catch (error) {
       clearPendingImport();
       port.setPendingConfirmation(null);
@@ -186,12 +189,6 @@ export function createConfigTransferController(port: ConfigTransferPort) {
         : "无法识别 Excel 工作簿结构或文件内容存在错误";
       port.showStatus(`配置导入失败：${reason}`, 7000, "", null, { tone: "error", operation: "import" });
     }
-  }
-
-  function requestApplyConfig(content: string, preferredFormat: ConfigFormat) {
-    const state = port.read();
-    const { config, format, confirmation } = prepareConfigImport(state, content, preferredFormat);
-    stageConfigImport(config, format, confirmation);
   }
 
   function requestApplyParsedConfig(config: ConfigData, format: ConfigTransferFormat) {
@@ -231,9 +228,7 @@ export function createConfigTransferController(port: ConfigTransferPort) {
     openExportConfigDialog,
     exportConfig,
     chooseConfigFile,
-    tryRequestApplyConfig,
     tryRequestApplyXlsxConfig,
-    requestApplyConfig,
     applyImportedConfig,
     selectConfigFileFromBrowser,
   };

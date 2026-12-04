@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 通用设置开关，展示说明和当前状态并通知调用方处理切换。
   import { Switch } from "bits-ui";
 
   let { label, description, checked, disabled = false, muted = false, onChange }: {

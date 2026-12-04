@@ -1,3 +1,5 @@
+// 管理单个与批量改密，以及历史密码恢复。
+
 import {
   formatDeviceIdentity,
   getBulkPasswordMatches,
@@ -491,9 +493,7 @@ export function createPasswordController(port: AccountPasswordControllerPort) {
     useGeneratedPasswordForBulkUpdate,
     openPasswordDialog,
     requestRestoreHistoryPassword,
-    executeRestoreHistoryPassword,
     openBulkAccountDialog,
-    canOpenBulkPasswordDialog,
     setBulkPasswordDeviceType,
     clearBulkPasswordFilters,
     removeBulkPasswordSelection,
@@ -501,7 +501,6 @@ export function createPasswordController(port: AccountPasswordControllerPort) {
     setBulkPasswordMatchesSelected,
     clearBulkPasswordMatches,
     savePasswordUpdate,
-    executePasswordUpdate,
     saveBulkPasswordUpdate,
     executeBulkPasswordUpdate,
     executePasswordConfirmation,

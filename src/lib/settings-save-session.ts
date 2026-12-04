@@ -1,3 +1,5 @@
+// 合并短时间内的偏好变更并按顺序保存。
+
 import type { AppSettings } from "./types";
 
 type Clock = { setTimeout(callback: () => void, delay: number): number; clearTimeout(timer: number): void };

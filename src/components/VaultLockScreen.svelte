@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 资产库锁屏，提供主密码解锁和恢复密钥重置表单。
   import { tick } from "svelte";
   import IconArrowLeft from "@tabler/icons-svelte/icons/arrow-left";
   import IconLock from "@tabler/icons-svelte/icons/lock";

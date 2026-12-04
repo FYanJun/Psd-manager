@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 启动密码表单，展示启用、修改、关闭及恢复文件确认流程。
   import ClearableInput from "../ClearableInput.svelte";
   import RecoveryFileConfirmation from "../RecoveryFileConfirmation.svelte";
   import type { VaultPasswordDialogMode } from "../../lib/types";

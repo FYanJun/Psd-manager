@@ -1,3 +1,5 @@
+// 管理密码生成器的规则输入、生成结果和抽屉状态。
+
 import {
   generatePasswordValue,
   normalizeGeneratorLength,
@@ -114,10 +116,6 @@ export function createPasswordGeneratorController(port: PasswordGeneratorPort) {
     (event.currentTarget as HTMLInputElement).blur();
   }
 
-  function handleLengthSlider(event: Event) {
-    setLength(Number((event.currentTarget as HTMLInputElement).value));
-  }
-
   return {
     generate,
     open,
@@ -130,6 +128,5 @@ export function createPasswordGeneratorController(port: PasswordGeneratorPort) {
     handleLengthInput,
     commitLengthInput,
     handleLengthKeydown,
-    handleLengthSlider,
   };
 }

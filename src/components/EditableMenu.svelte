@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 文本编辑菜单容器，处理定位、键盘导航和输入框焦点恢复。
   import { tick } from "svelte";
   import { createFloatingPositioner } from "../lib/floating-position";
   import type { PopoverPosition } from "../lib/types";

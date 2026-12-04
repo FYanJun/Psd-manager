@@ -1,3 +1,4 @@
+//! 恢复文件格式模块，生成和解析恢复密钥文件，并兼容旧文本格式。
 use crate::password_kdf::PASSWORD_KEY_LENGTH;
 use serde::{Deserialize, Serialize};
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 数字步进输入框，提供范围内的递增、递减和直接输入。
   import IconMinus from "@tabler/icons-svelte/icons/minus";
   import IconPlus from "@tabler/icons-svelte/icons/plus";
   import ClearableInput from "./ClearableInput.svelte";

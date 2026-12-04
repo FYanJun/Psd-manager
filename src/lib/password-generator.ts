@@ -1,3 +1,5 @@
+// 根据长度、字符范围和排除规则生成随机密码。
+
 import { sanitizeGeneratorSymbols, sanitizePasswordInput } from "./input-validation";
 
 export type GeneratorOptions = {

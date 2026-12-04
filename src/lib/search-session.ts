@@ -1,3 +1,5 @@
+// 管理搜索输入的防抖和立即更新。
+
 type SearchClock = {
   setTimeout(callback: () => void, delay: number): number;
   clearTimeout(timer: number): void;

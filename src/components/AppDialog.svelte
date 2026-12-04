@@ -1,4 +1,5 @@
 <script lang="ts">
+  // 业务弹窗入口，按当前任务选择表单并统一弹窗标题和关闭操作。
   import type { FormValidationFeedback } from "../lib/form-validation";
   export let validationFeedback: FormValidationFeedback | null = null;
   import ModalFrame from "./ModalFrame.svelte";

@@ -1,4 +1,5 @@
 <script module lang="ts">
+  // 设备类型图标组件，按预设显示图形、品牌标记或文字。
   import IconAccessPoint from "@tabler/icons-svelte/icons/access-point";
   import IconAntennaBars5 from "@tabler/icons-svelte/icons/antenna-bars-5";
   import IconAntenna from "@tabler/icons-svelte/icons/antenna";
