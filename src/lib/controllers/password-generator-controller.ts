@@ -26,15 +26,8 @@ export function createPasswordGeneratorController(port: PasswordGeneratorPort) {
     port.write({ ...port.read(), ...patch });
   }
 
-  function options(state = port.read()): GeneratorOptions {
-    const { length, useUpper, useLower, useNumbers, useSymbols, excludeSimilar, preventRepeats,
-      minimumNumbers, minimumSymbols, allowedSymbols, excludedCharacters } = state;
-    return { length, useUpper, useLower, useNumbers, useSymbols, excludeSimilar, preventRepeats,
-      minimumNumbers, minimumSymbols, allowedSymbols, excludedCharacters };
-  }
-
   function generate() {
-    update({ generatedPassword: generatePasswordValue(options()) });
+    update({ generatedPassword: generatePasswordValue(port.read()) });
   }
 
   function clampMinimums(state: PasswordGeneratorState, changedField: "numbers" | "symbols" = "symbols") {

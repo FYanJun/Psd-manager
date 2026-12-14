@@ -79,29 +79,10 @@ pub(crate) fn load_valid_vault_file(path: &Path, key: &[u8]) -> Result<String, S
 #[cfg(test)]
 mod vault_read_tests {
     use super::*;
+    use crate::test_support::Scratch;
     use aes_gcm::{aead::Generate, Nonce};
     use serde_json::Value;
-    use std::path::PathBuf;
-    struct Scratch(PathBuf);
-    impl Scratch {
-        fn new() -> Self {
-            let path = std::env::temp_dir().join(format!(
-                "psd-read-test-{}-{}",
-                std::process::id(),
-                std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .unwrap()
-                    .as_nanos()
-            ));
-            fs::create_dir(&path).unwrap();
-            Self(path)
-        }
-    }
-    impl Drop for Scratch {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
+
     fn encrypted(key: &[u8], revision: u64) -> Vec<u8> {
         let content = serde_json::json!({"revision":revision,"items":[],"customDeviceTypes":[],"snapshots":[]}).to_string();
         encrypt_content(key, &content)

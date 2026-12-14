@@ -3,10 +3,10 @@
   import { tick } from "svelte";
   import { AlertDialog, Dialog } from "bits-ui";
   import IconAlertTriangle from "@tabler/icons-svelte/icons/alert-triangle";
+  import IconArchiveRestore from "@tabler/icons-svelte/icons/archive-restore";
   import IconLoader2 from "@tabler/icons-svelte/icons/loader-2";
-  import IconLogout from "@tabler/icons-svelte/icons/logout";
+  import IconPower from "@tabler/icons-svelte/icons/power";
   import IconRefresh from "@tabler/icons-svelte/icons/refresh";
-  import IconRestore from "@tabler/icons-svelte/icons/restore";
 
   export let state: "loading" | "load-error" | "save-error" = "loading";
   export let error = "";
@@ -75,13 +75,13 @@
           <div class="vault-storage-actions" hidden={recoveryConfirmationOpen}>
             {#if recoveryAvailable}
               <AlertDialog.Trigger bind:ref={recoveryTrigger} class="primary-button" disabled={exiting}>
-                <IconRestore size={17} aria-hidden="true" /><span>恢复安全备份</span>
+                <IconArchiveRestore size={17} aria-hidden="true" /><span>恢复安全备份</span>
               </AlertDialog.Trigger>
             {:else}
               <button bind:this={retryButton} class="secondary-button" type="button" disabled={exiting} on:click={() => retry()}><IconRefresh size={17} aria-hidden="true" /><span>{state === "save-error" ? "重试保存" : "重新读取"}</span></button>
             {/if}
             {#if state === "load-error"}
-              <button class="secondary-button" type="button" disabled={!canExit || exiting} on:click={() => exitApplication()}><IconLogout size={17} aria-hidden="true" /><span>{exiting ? "正在退出…" : exitError ? "重试退出" : "退出应用"}</span></button>
+              <button class="secondary-button" type="button" disabled={!canExit || exiting} on:click={() => exitApplication()}><IconPower size={17} aria-hidden="true" /><span>{exiting ? "正在退出…" : exitError ? "重试退出" : "退出应用"}</span></button>
             {/if}
           </div>
         {/if}

@@ -48,7 +48,6 @@
   <div class="content-grid">
     <DeviceListPane
       filteredItems={view.deviceList.filteredItems}
-      typeIconPresets={view.deviceList.typeIconPresets}
       selectedId={view.deviceList.selectedId}
       searchQuery={view.deviceList.searchQuery}
       hasSelectedDevice={view.deviceList.hasSelectedDevice}

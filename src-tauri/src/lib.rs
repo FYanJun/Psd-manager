@@ -18,6 +18,8 @@ mod recovery_format;
 mod settings;
 mod settings_store;
 mod storage_paths;
+#[cfg(test)]
+mod test_support;
 mod vault_read;
 mod vault_validation;
 mod vault_write;
@@ -25,10 +27,7 @@ use serde::{Deserialize, Serialize};
 use std::{
     path::{Path, PathBuf},
     process::Command,
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        Mutex,
-    },
+    sync::atomic::{AtomicBool, Ordering},
 };
 use tauri::{AppHandle, Manager};
 
@@ -160,7 +159,7 @@ fn request_application_exit(app: &AppHandle) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let mut builder = tauri::Builder::default();
-    builder = builder.manage(VaultSession(Mutex::new(None)));
+    builder = builder.manage(VaultSession::default());
     builder = builder.manage(ExitIntent::default());
     #[cfg(desktop)]
     {

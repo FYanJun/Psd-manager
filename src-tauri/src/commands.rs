@@ -7,10 +7,10 @@ use crate::settings_store::{
 };
 use crate::storage_paths::{data_container_directory, vault_paths};
 use crate::vault_store::{
-    get_or_create_local_vault_key, load_secure_vault_sync, lock_vault_file, password_lock_path,
+    get_or_create_local_vault_key, load_secure_vault_sync, lock_vault_io, password_lock_path,
     read_local_vault_key, read_password_lock_file, recover_vault_backup_sync,
     remove_password_lock_file, save_secure_vault_sync, vault_key_path, write_local_vault_key,
-    write_password_lock_file, VaultSession, VAULT_IO_LOCK,
+    write_password_lock_file, VaultSession,
 };
 use crate::{installation_directory, open_directory, storage_info, ExitIntent, StorageInfo};
 use serde::Serialize;
@@ -57,10 +57,7 @@ pub(crate) async fn setup_vault_password(
     password: String,
 ) -> Result<PasswordUpdateResult, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let _guard = VAULT_IO_LOCK
-            .lock()
-            .map_err(|_| "资产库文件锁已损坏".to_string())?;
-        let _file_guard = lock_vault_file(&app)?;
+        let _guard = lock_vault_io(&app)?;
         if read_password_lock_file(&app)?.is_some() {
             return Err("启动密码已经设置".to_string());
         }
@@ -96,11 +93,7 @@ pub(crate) async fn setup_vault_password(
                 ));
             }
         }
-        let session = app.state::<VaultSession>();
-        *session
-            .0
-            .lock()
-            .map_err(|_| "资产库解锁状态已损坏".to_string())? = Some(key);
+        *app.state::<VaultSession>().key()? = Some(key);
         Ok(PasswordUpdateResult {
             recovery_file: format_recovery_file(&recovery_secret)?,
             cleanup_warning: outcome.cleanup_warning,
@@ -113,17 +106,11 @@ pub(crate) async fn setup_vault_password(
 #[tauri::command]
 pub(crate) async fn verify_vault_password(app: AppHandle, password: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let _guard = VAULT_IO_LOCK
-            .lock()
-            .map_err(|_| "资产库文件锁已损坏".to_string())?;
-        let _file_guard = lock_vault_file(&app)?;
+        let _guard = lock_vault_io(&app)?;
         let lock_file =
             read_password_lock_file(&app)?.ok_or_else(|| "启动密码尚未设置".to_string())?;
         let session = app.state::<VaultSession>();
-        let session_guard = session
-            .0
-            .lock()
-            .map_err(|_| "资产库解锁状态已损坏".to_string())?;
+        let session_guard = session.key()?;
         let session_key = session_guard
             .as_ref()
             .ok_or_else(|| "资产库尚未解锁".to_string())?;
@@ -140,18 +127,11 @@ pub(crate) async fn verify_vault_password(app: AppHandle, password: String) -> R
 #[tauri::command]
 pub(crate) async fn unlock_vault(app: AppHandle, password: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let _guard = VAULT_IO_LOCK
-            .lock()
-            .map_err(|_| "资产库文件锁已损坏".to_string())?;
-        let _file_guard = lock_vault_file(&app)?;
+        let _guard = lock_vault_io(&app)?;
         let lock_file =
             read_password_lock_file(&app)?.ok_or_else(|| "启动密码尚未设置".to_string())?;
         let key = unwrap_vault_key(&lock_file, &password)?;
-        let session = app.state::<VaultSession>();
-        *session
-            .0
-            .lock()
-            .map_err(|_| "资产库解锁状态已损坏".to_string())? = Some(key);
+        *app.state::<VaultSession>().key()? = Some(key);
         Ok(())
     })
     .await
@@ -165,10 +145,7 @@ pub(crate) async fn recover_vault_password(
     new_password: String,
 ) -> Result<PasswordUpdateResult, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let _guard = VAULT_IO_LOCK
-            .lock()
-            .map_err(|_| "资产库文件锁已损坏".to_string())?;
-        let _file_guard = lock_vault_file(&app)?;
+        let _guard = lock_vault_io(&app)?;
         let lock_file =
             read_password_lock_file(&app)?.ok_or_else(|| "启动密码尚未设置".to_string())?;
         let lock_path = password_lock_path(&app)?;
@@ -185,11 +162,7 @@ pub(crate) async fn recover_vault_password(
             &lock_path,
             &old_lock_bytes,
         )?;
-        let session = app.state::<VaultSession>();
-        *session
-            .0
-            .lock()
-            .map_err(|_| "资产库解锁状态已损坏".to_string())? = Some(key);
+        *app.state::<VaultSession>().key()? = Some(key);
         Ok(PasswordUpdateResult {
             recovery_file: format_recovery_file(&new_recovery_secret)?,
             cleanup_warning: outcome.cleanup_warning,
@@ -201,10 +174,7 @@ pub(crate) async fn recover_vault_password(
 
 #[tauri::command]
 pub(crate) fn lock_vault(state: tauri::State<'_, VaultSession>) -> Result<(), String> {
-    *state
-        .0
-        .lock()
-        .map_err(|_| "资产库解锁状态已损坏".to_string())? = None;
+    *state.key()? = None;
     Ok(())
 }
 
@@ -215,10 +185,7 @@ pub(crate) async fn change_vault_password(
     new_password: String,
 ) -> Result<PasswordUpdateResult, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let _guard = VAULT_IO_LOCK
-            .lock()
-            .map_err(|_| "资产库文件锁已损坏".to_string())?;
-        let _file_guard = lock_vault_file(&app)?;
+        let _guard = lock_vault_io(&app)?;
         let old_lock_file =
             read_password_lock_file(&app)?.ok_or_else(|| "启动密码尚未设置".to_string())?;
         let lock_path = password_lock_path(&app)?;
@@ -234,11 +201,7 @@ pub(crate) async fn change_vault_password(
             &lock_path,
             &old_lock_bytes,
         )?;
-        let session = app.state::<VaultSession>();
-        *session
-            .0
-            .lock()
-            .map_err(|_| "资产库解锁状态已损坏".to_string())? = Some(key);
+        *app.state::<VaultSession>().key()? = Some(key);
         Ok(PasswordUpdateResult {
             recovery_file: format_recovery_file(&recovery_secret)?,
             cleanup_warning: outcome.cleanup_warning,
@@ -251,10 +214,7 @@ pub(crate) async fn change_vault_password(
 #[tauri::command]
 pub(crate) async fn disable_vault_password(app: AppHandle, password: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let _guard = VAULT_IO_LOCK
-            .lock()
-            .map_err(|_| "资产库文件锁已损坏".to_string())?;
-        let _file_guard = lock_vault_file(&app)?;
+        let _guard = lock_vault_io(&app)?;
         let lock_file =
             read_password_lock_file(&app)?.ok_or_else(|| "启动密码尚未设置".to_string())?;
         let key = unwrap_vault_key(&lock_file, &password)?;
@@ -275,11 +235,7 @@ pub(crate) async fn disable_vault_password(app: AppHandle, password: String) -> 
                 rollback_password_disable(&lock_path, &key_path, key_created, &old_lock_bytes);
             return Err(format!("关闭启动密码未能完整完成：{error}{rollback}"));
         }
-        let session = app.state::<VaultSession>();
-        *session
-            .0
-            .lock()
-            .map_err(|_| "资产库解锁状态已损坏".to_string())? = Some(key);
+        *app.state::<VaultSession>().key()? = Some(key);
         Ok(())
     })
     .await
@@ -385,15 +341,8 @@ mod password_disable_rollback_tests {
     use super::*;
     #[test]
     fn failed_wrapper_restore_keeps_the_only_remaining_key() {
-        let directory = std::env::temp_dir().join(format!(
-            "psd-disable-rollback-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
-        fs::create_dir(&directory).unwrap();
+        let dir = crate::test_support::Scratch::new();
+        let directory = &dir.0;
         let key_path = directory.join("vault.key");
         fs::write(&key_path, [7; 32]).unwrap();
         let missing_parent_lock = directory.join("missing").join("vault.lock.json");
@@ -405,35 +354,13 @@ mod password_disable_rollback_tests {
         rollback_password_disable(&lock_path, &key_path, true, b"fictional-wrapper");
         assert_eq!(fs::read(&lock_path).unwrap(), b"fictional-wrapper");
         assert!(!key_path.exists());
-        fs::remove_dir_all(directory).unwrap();
     }
 }
 
 #[cfg(test)]
 mod password_update_verification_tests {
     use super::*;
-    use std::path::PathBuf;
-
-    struct Scratch(PathBuf);
-    impl Scratch {
-        fn new() -> Self {
-            let path = std::env::temp_dir().join(format!(
-                "psd-password-update-{}-{}",
-                std::process::id(),
-                std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .unwrap()
-                    .as_nanos()
-            ));
-            fs::create_dir(&path).unwrap();
-            Self(path)
-        }
-    }
-    impl Drop for Scratch {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
+    use crate::test_support::Scratch;
 
     #[test]
     fn matching_password_wrapper_keeps_the_committed_file() {

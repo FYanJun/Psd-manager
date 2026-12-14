@@ -2,7 +2,7 @@
   // 设备类型右键菜单，提供分类筛选、编辑、删除和排序入口。
   import IconPencil from "@tabler/icons-svelte/icons/pencil";
   import IconPlus from "@tabler/icons-svelte/icons/plus";
-  import IconSearch from "@tabler/icons-svelte/icons/search";
+  import IconFilter from "@tabler/icons-svelte/icons/filter";
   import IconTrash from "@tabler/icons-svelte/icons/trash";
   import type { ActivePopover, DeviceType, DeviceTypeSortMode } from "../../lib/types";
   import DeviceTypeSortMenu from "./DeviceTypeSortMenu.svelte";
@@ -26,7 +26,7 @@
   <strong>{contextDeviceType}</strong>
 </div>
 {#if contextDeviceType !== selectedDeviceType || searchQuery.trim()}
-  <MenuItem icon={IconSearch} label="显示此类型" onSelect={() => { selectDeviceType(contextDeviceType); setActivePopover(null); }} />
+  <MenuItem icon={IconFilter} label="显示此类型" onSelect={() => { selectDeviceType(contextDeviceType); setActivePopover(null); }} />
 {/if}
 {#if contextDeviceType !== "全部设备"}
   <div class="menu-separator"></div>

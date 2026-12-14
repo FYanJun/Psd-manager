@@ -12,7 +12,7 @@ import {
 } from "../input-validation";
 import { DEVICE_IP_ADDRESS_LABEL } from "../constants";
 import type { ConfigData } from "../types";
-import { isDeviceTypeIconPreset } from "../device-type-icon-presets";
+import { isLegacyDeviceTypeIcon } from "../legacy-device-type-icons";
 import { getAccounts } from "../vault";
 import { validatePersistedVaultState, VaultSchemaError } from "../persisted-vault";
 import { readString } from "../utils";
@@ -234,7 +234,7 @@ export function assertStructuredConfigIdentities(rawTypes: unknown[]) {
       "图标文字",
       "颜色",
     ]);
-    if ("预设图标" in typeRecord && !isDeviceTypeIconPreset(typeRecord["预设图标"])) {
+    if ("预设图标" in typeRecord && !isLegacyDeviceTypeIcon(typeRecord["预设图标"])) {
       throw new ConfigImportError(`设备类型“${typeLabel}”包含无效的“预设图标”`);
     }
     if (typeLabels.has(typeLabel)) {

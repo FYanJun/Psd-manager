@@ -1,7 +1,7 @@
 // 解析、校验并规范化已持久化的资产库内容。
 
 import { AppError } from "./app-error";
-import { isDeviceTypeIconPreset } from "./device-type-icon-presets";
+import { isLegacyDeviceTypeIcon } from "./legacy-device-type-icons";
 import {
   getTextInputValidationError,
   getDeviceConnectionsValidationError,
@@ -237,15 +237,13 @@ function validateDeviceTypes(value: unknown, path: string): DeviceTypeMeta[] {
     labels.add(label);
     const iconText = requireText(record, "iconText", entryPath, INPUT_LIMITS.deviceTypeIcon);
     if (!iconText.trim()) throw new VaultSchemaError(`${entryPath}.iconText不能为空`);
-    const iconPreset = record.iconPreset;
-    if ("iconPreset" in record && !isDeviceTypeIconPreset(iconPreset)) {
+    if ("iconPreset" in record && !isLegacyDeviceTypeIcon(record.iconPreset)) {
       throw new VaultSchemaError(`${entryPath}.iconPreset不是有效的设备类型预设图标`);
     }
     return {
       uuid: requireUuid(record, "uuid", entryPath, uuids),
       label,
       iconText,
-      ...(isDeviceTypeIconPreset(iconPreset) ? { iconPreset } : {}),
       color,
     };
   });

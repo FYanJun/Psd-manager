@@ -223,31 +223,14 @@ mod settings_store_tests {
     use serde_json::{json, Value};
     use std::path::PathBuf;
 
-    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    struct Scratch(PathBuf);
+    use crate::test_support::Scratch;
+
     impl Scratch {
-        fn new() -> Self {
-            let path = std::env::temp_dir().join(format!(
-                "psd-settings-test-{}-{}-{}",
-                std::process::id(),
-                std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .unwrap()
-                    .as_nanos(),
-                NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
-            ));
-            fs::create_dir(&path).unwrap();
-            Self(path)
-        }
         fn settings_path(&self) -> PathBuf {
             self.0.join("settings.json")
         }
     }
-    impl Drop for Scratch {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
+
     fn settings(theme: &str) -> Value {
         json!({
             "interface":{"tooltipEnabled":true,"theme":theme,"startOnBoot":false,"startupLock":false,"autoLockMinutes":0},

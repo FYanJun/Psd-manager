@@ -1,6 +1,7 @@
 <script lang="ts">
   // 账号详情区，展示密码强度、账号信息和可展开的密码历史。
-  import IconArrowsSort from "@tabler/icons-svelte/icons/arrows-sort";
+  import IconClockDown from "@tabler/icons-svelte/icons/clock-down";
+  import IconClockUp from "@tabler/icons-svelte/icons/clock-up";
   import IconChevronDown from "@tabler/icons-svelte/icons/chevron-down";
   import IconChevronRight from "@tabler/icons-svelte/icons/chevron-right";
   import IconClockHour3 from "@tabler/icons-svelte/icons/clock-hour-3";
@@ -125,7 +126,11 @@
                   data-tooltip={historySortDesc ? "按最早记录排序" : "按最新记录排序"}
                   on:click={() => toggleHistorySort()}
                 >
-                  <IconArrowsSort size={17} aria-hidden="true" />
+                  {#if historySortDesc}
+                    <IconClockUp size={17} aria-hidden="true" />
+                  {:else}
+                    <IconClockDown size={17} aria-hidden="true" />
+                  {/if}
                 </button>
               {/if}
             </div>
@@ -133,6 +138,8 @@
               <p class="quiet-text">暂无旧密码记录</p>
             {:else}
               {#each sortedHistory as history}
+                {@const passwordsLabel = history.newPassword ? "新旧密码" : "旧密码"}
+                {@const visibilityLabel = visibleHistoryIds.includes(history.id) ? `隐藏${passwordsLabel}` : `显示${passwordsLabel}`}
                 <div class="history-row">
                   <div>
                     <div class="history-password-pair">
@@ -150,7 +157,7 @@
                     <span>{history.reason}</span>
                   </div>
                   <div class="history-actions">
-                    <button class="icon-button inline" aria-label={visibleHistoryIds.includes(history.id) ? "隐藏旧密码" : "显示旧密码"} data-tooltip={visibleHistoryIds.includes(history.id) ? "隐藏旧密码" : "显示旧密码"} on:click={() => toggleHistoryPassword(history.id)}>
+                    <button class="icon-button inline" aria-label={visibilityLabel} data-tooltip={visibilityLabel} on:click={() => toggleHistoryPassword(history.id)}>
                       {#if visibleHistoryIds.includes(history.id)}
                         <IconEyeOff size={17} aria-hidden="true" />
                       {:else}

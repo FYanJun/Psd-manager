@@ -2,6 +2,8 @@
   // 资产库锁屏，提供主密码解锁和恢复密钥重置表单。
   import { tick } from "svelte";
   import IconArrowLeft from "@tabler/icons-svelte/icons/arrow-left";
+  import IconFileDownload from "@tabler/icons-svelte/icons/file-download";
+  import IconKey from "@tabler/icons-svelte/icons/key";
   import IconLock from "@tabler/icons-svelte/icons/lock";
   import ClearableInput from "./ClearableInput.svelte";
   import RecoveryFileConfirmation from "./RecoveryFileConfirmation.svelte";
@@ -60,7 +62,7 @@
 <div class="vault-lock-screen">
   <section class="vault-lock-card" aria-labelledby="vault-lock-title">
     {#if recoveryResultFile}
-      <span class="vault-lock-icon" aria-hidden="true"><IconLock size={30} aria-hidden="true" /></span>
+      <span class="vault-lock-icon" aria-hidden="true"><IconFileDownload size={30} aria-hidden="true" /></span>
       <h1 id="vault-lock-title">请保存新的恢复文件</h1>
       <p>旧恢复文件已失效。</p>
       {#if recoveryWarning}<p class="vault-lock-error" role="alert">{recoveryWarning}</p>{/if}
@@ -74,7 +76,7 @@
       />
       <button class="primary-button vault-lock-submit" type="button" disabled={!recoveryFileSaved || !recoveryResultAcknowledged} on:click={() => finishRecovery()}>进入应用</button>
     {:else if recoveryMode}
-      <span class="vault-lock-icon" aria-hidden="true"><IconLock size={30} aria-hidden="true" /></span>
+      <span class="vault-lock-icon" aria-hidden="true"><IconKey size={30} aria-hidden="true" /></span>
       <h1 id="vault-lock-title">{manualRecoveryMode ? "使用恢复密钥" : "使用恢复文件"}</h1>
       <form on:submit|preventDefault={() => canRecover && recover(recoveryNewPassword, manualRecoveryMode ? manualRecoveryKey : "")}>
         {#if manualRecoveryMode}
@@ -126,7 +128,7 @@
   .vault-lock-card > p { max-width: 34em; margin: 0; color: var(--text-secondary); font-size: var(--font-size-13); line-height: 1.55; }
   .vault-lock-card form { display: grid; gap: 14px; width: 100%; margin-top: 2px; text-align: left; }
   .vault-lock-card label { display: grid; gap: 7px; color: var(--text-strong); font-size: var(--font-size-13); font-weight: var(--weight-medium); }
-  .vault-lock-card :global(.clearable-input) :global(input) { width: 100%; min-height: var(--control-height-md); border: 1px solid var(--field-border); border-radius: 8px; padding: 8px var(--field-padding-inline); outline: 0; color: var(--app-text); background: var(--field); transition: border-color 120ms ease, box-shadow 120ms ease, background 120ms ease; }
+  .vault-lock-card :global(.clearable-input) :global(input) { width: 100%; min-height: var(--control-height-md); border: 1px solid var(--field-border); border-radius: var(--radius-control); padding: 8px var(--field-padding-inline); outline: 0; color: var(--app-text); background: var(--field); transition: border-color 120ms ease, box-shadow 120ms ease, background 120ms ease; }
   .vault-lock-card :global(.clearable-input) :global(input:focus) { border-color: var(--blue); }
   .vault-lock-submit { width: 100%; min-height: var(--control-height-md); }
   .vault-lock-error { margin: 0; color: var(--danger-panel-text); font-size: var(--font-size-12); text-align: left; }

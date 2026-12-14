@@ -1,20 +1,9 @@
 // 根据长度、字符范围和排除规则生成随机密码。
 
 import { sanitizeGeneratorSymbols, sanitizePasswordInput } from "./input-validation";
+import type { AppSettings } from "./types";
 
-export type GeneratorOptions = {
-  length: number;
-  useUpper: boolean;
-  useLower: boolean;
-  useNumbers: boolean;
-  useSymbols: boolean;
-  excludeSimilar: boolean;
-  preventRepeats: boolean;
-  minimumNumbers: number;
-  minimumSymbols: number;
-  allowedSymbols: string;
-  excludedCharacters: string;
-};
+export type GeneratorOptions = AppSettings["passwordGenerator"];
 
 function splitCharacters(value: string) {
   return Array.from(value);

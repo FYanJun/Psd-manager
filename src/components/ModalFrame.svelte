@@ -123,7 +123,7 @@
     grid-template-rows: auto minmax(0, 1fr) auto;
     overflow: hidden;
     border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
+    border-radius: 16px;
     background: var(--surface-elevated);
     box-shadow: var(--modal-shadow);
   }
@@ -134,14 +134,14 @@
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding: var(--space-5) var(--space-6);
+    padding: 14px var(--space-6);
     border-bottom: 1px solid var(--divider);
   }
 
   .modal-header h2 {
     margin: 0;
     color: var(--text-strong);
-    font-size: var(--type-title);
+    font-size: var(--font-size-18);
     font-weight: var(--weight-semibold);
     line-height: var(--leading-title);
   }

@@ -1,7 +1,7 @@
 // 规范化设备和类型的标识，补齐资料并统一对应关系。
 
+import { getDefaultDeviceTypeIconText } from "../device-type-initial";
 import type { DeviceTypeMeta } from "../types";
-import { isDeviceTypeIconPreset } from "../device-type-icon-presets";
 import { normalizeVaultItems } from "../vault";
 import { readString } from "../utils";
 import { createUuid, isUuid } from "../uuid";
@@ -26,12 +26,10 @@ export function normalizeDeviceTypeMetaList(value: unknown) {
       const explicitUuid = readString(record.uuid).trim();
       const importedTypeUuid = readString(record["设备类型UUID"]).trim();
       const rawUuid = isUuid(explicitUuid) ? explicitUuid : importedTypeUuid;
-      const iconPreset = record.iconPreset ?? record["预设图标"];
       types.push({
         uuid: takeUniqueTypeUuid(rawUuid, usedUuids),
         label,
-        iconText: readString(record.iconText, readString(record["图标文字"], label.slice(0, 1))).trim() || label.slice(0, 1),
-        ...(isDeviceTypeIconPreset(iconPreset) ? { iconPreset } : {}),
+        iconText: readString(record.iconText, readString(record["图标文字"])).trim() || getDefaultDeviceTypeIconText(label),
         color: readString(record.color, readString(record["颜色"], "blue")),
       });
     }
@@ -51,7 +49,7 @@ export function normalizeVaultIdentityData(itemsValue: unknown, typesValue: unkn
     const type: DeviceTypeMeta = {
       uuid: takeUniqueTypeUuid(item.deviceTypeUuid, usedTypeUuids),
       label,
-      iconText: item.iconText.trim() || label.slice(0, 1),
+      iconText: item.iconText.trim() || getDefaultDeviceTypeIconText(label),
       color: "blue",
     };
     customDeviceTypes.push(type);

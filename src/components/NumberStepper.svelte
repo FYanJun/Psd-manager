@@ -34,7 +34,7 @@
 </div>
 
 <style>
-  .number-stepper { display: grid; grid-template-columns: 32px minmax(28px, 1fr) 32px; align-items: stretch; width: 100%; min-width: 0; height: 34px; border: var(--composite-border-width, 0px) solid var(--field-border); border-radius: 8px; background: var(--field); }
+  .number-stepper { display: grid; grid-template-columns: 32px minmax(28px, 1fr) 32px; align-items: stretch; width: 100%; min-width: 0; height: 34px; border: var(--composite-border-width, 0px) solid var(--field-border); border-radius: var(--radius-control); background: var(--field); }
   .number-stepper button { display: inline-flex; align-items: center; justify-content: center; min-width: 0; padding: 0; border-radius: 6px; color: var(--text-secondary); }
   .number-stepper :global(.clearable-input), .number-stepper :global(.clearable-input-field) { min-width: 0; width: 100%; height: 100%; background: transparent; }
   .number-stepper :global(input) { box-sizing: border-box; width: 100%; min-width: 0; height: 100%; padding: 0 2px !important; border: 0; border-radius: 4px; text-align: center; font-variant-numeric: tabular-nums; appearance: textfield; background: transparent !important; }

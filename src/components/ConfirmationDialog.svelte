@@ -1,9 +1,11 @@
 <script lang="ts">
   // 二次确认弹窗，展示操作影响、导入选项和执行状态。
-  import IconServer from "@tabler/icons-svelte/icons/server";
+  import IconDevices from "@tabler/icons-svelte/icons/devices";
   import IconShieldCheck from "@tabler/icons-svelte/icons/shield-check";
-  import IconTags from "@tabler/icons-svelte/icons/tags";
   import IconUser from "@tabler/icons-svelte/icons/user";
+  import IconUsers from "@tabler/icons-svelte/icons/users";
+  import { iconColorStyle } from "../lib/color";
+  import { getDefaultDeviceTypeIconText } from "../lib/device-type-initial";
   import { Checkbox, RadioGroup } from "bits-ui";
   import ModalFrame from "./ModalFrame.svelte";
   import type { ConfigImportMode, ConfirmationAction, PendingConfirmation } from "../lib/types";
@@ -65,16 +67,23 @@
       {#if isDeleteConfirmation}
         <div class="confirmation-delete-body">
           {#if pendingConfirmation.target}
+            {@const icon = pendingConfirmation.target.icon}
             <div class="confirmation-target">
-              <span class="confirmation-target-icon" aria-hidden="true">
-                {#if pendingConfirmation.target.icon === "device"}
-                  <IconServer size={19} aria-hidden="true" />
-                {:else if pendingConfirmation.target.icon === "account"}
-                  <IconUser size={19} aria-hidden="true" />
-                {:else}
-                  <IconTags size={19} aria-hidden="true" />
-                {/if}
-              </span>
+              {#if typeof icon === "object"}
+                <span class={`detail-icon ${icon.iconClass}`} style={iconColorStyle(icon.iconClass)} aria-hidden="true">
+                  {getDefaultDeviceTypeIconText(icon.deviceType)}
+                </span>
+              {:else}
+                <span class="confirmation-target-icon" aria-hidden="true">
+                  {#if icon === "devices"}
+                    <IconDevices size={19} aria-hidden="true" />
+                  {:else if icon === "accounts"}
+                    <IconUsers size={19} aria-hidden="true" />
+                  {:else}
+                    <IconUser size={19} aria-hidden="true" />
+                  {/if}
+                </span>
+              {/if}
               <div class="confirmation-target-copy">
                 <strong>{pendingConfirmation.target.label}</strong>
                 <span>{pendingConfirmation.target.description}</span>

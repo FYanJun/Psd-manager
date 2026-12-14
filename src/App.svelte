@@ -58,7 +58,6 @@
     ActiveDialog,
     ActivePopover,
     BulkPasswordForm,
-    BulkPasswordMatch,
     ConfigData,
     ConfigTransferFormat,
     ConfigImportMode,
@@ -69,7 +68,6 @@
     DeviceTypeSortMode,
     GeneratorTarget,
     PendingConfirmation,
-    PasswordHistory,
     PersistedVaultState,
     PopoverPosition,
     ResizePane,
@@ -150,7 +148,7 @@
   };
   $: if (formValidationFeedback && activeDialog !== formValidationFeedback.form) formValidationFeedback = null;
   $: if (!pendingConfirmation) confirmationError = "";
-  $: if (!activeDialog && !pendingConfirmation && !generatorPanelOpen) menuDialogOpener = null;
+  $: if (!activeDialog && !pendingConfirmation && !generator.panelOpen) menuDialogOpener = null;
   let pendingImportedConfig: ConfigData | null = null;
   let pendingConfigFormat: ConfigTransferFormat = "json";
   let importConfigMode: ConfigImportMode = "add-missing";
@@ -179,21 +177,6 @@
   let historyOpen = false;
   let historyContextKey = "";
   let visibleHistoryIds: number[] = [];
-  let generatorPanelOpen = false;
-  let generatorTarget: GeneratorTarget = null;
-  let generatedPassword = "";
-  let generatorLength = 8;
-  let generatorLengthInput = "8";
-  let useUpper = true;
-  let useLower = true;
-  let useNumbers = true;
-  let useSymbols = true;
-  let excludeSimilar = true;
-  let preventRepeats = false;
-  let minimumNumbers = 2;
-  let minimumSymbols = 2;
-  let allowedSymbols = "!@#$%^&*+-_=?.";
-  let excludedCharacters = "";
   let statusMessage = "";
   let statusPresentation: StatusPresentation = { tone: "info", operation: "general" };
   let statusActionLabel = "";
@@ -216,6 +199,13 @@
   let canUseGeneratorForBulkUpdate = true;
   let backupView = emptyBackupView();
   let appSettings: AppSettings = createDefaultAppSettings();
+  let generator: PasswordGeneratorState = {
+    ...appSettings.passwordGenerator,
+    lengthInput: String(appSettings.passwordGenerator.length),
+    panelOpen: false,
+    target: null,
+    generatedPassword: "",
+  };
   let settingsActiveSection: SettingsView["activeSection"] = "interface";
   let settingsLoaded = false;
   let settingsReadFailed = false;
@@ -274,27 +264,12 @@
     read: () => appSettings,
     writeBounds: (windowBounds) => {
       if (!settingsLoaded || !appSettings.workspace.rememberWindowBounds) return;
-      appSettings = {
-        ...appSettings,
-        workspace: { ...appSettings.workspace, windowBounds },
-      };
-      scheduleAppSettingsSave();
+      saveWorkspaceSettings({ windowBounds });
     },
   });
 
-  function applyGeneratorSettings(generator: AppSettings["passwordGenerator"]) {
-    generatorLength = generator.length;
-    generatorLengthInput = String(generator.length);
-    useUpper = generator.useUpper;
-    useLower = generator.useLower;
-    useNumbers = generator.useNumbers;
-    useSymbols = generator.useSymbols;
-    excludeSimilar = generator.excludeSimilar;
-    preventRepeats = generator.preventRepeats;
-    minimumNumbers = generator.minimumNumbers;
-    minimumSymbols = generator.minimumSymbols;
-    allowedSymbols = generator.allowedSymbols;
-    excludedCharacters = generator.excludedCharacters;
+  function applyGeneratorSettings(rules: AppSettings["passwordGenerator"]) {
+    generator = { ...generator, ...rules, lengthInput: String(rules.length) };
   }
 
   function applyAppSettings(settings: AppSettings, restoreLastView = false) {
@@ -325,8 +300,14 @@
         );
   }
 
-  function scheduleAppSettingsSave() {
+  function saveWorkspaceSettings(patch: Partial<AppSettings["workspace"]>) {
+    appSettings = { ...appSettings, workspace: { ...appSettings.workspace, ...patch } };
     settingsSaveSession.schedule();
+  }
+
+  function rememberPaneLayout() {
+    if (!settingsLoaded || !appSettings.workspace.rememberLayout) return;
+    saveWorkspaceSettings({ paneLayout: { sidebarRatio, listRatio, generatorRatio } });
   }
 
   function persistAppSettings() {
@@ -337,7 +318,7 @@
   function updateAppSettings(next: AppSettings) {
     appSettings = normalizeAppSettings(next);
     applyAppSettings(appSettings);
-    scheduleAppSettingsSave();
+    settingsSaveSession.schedule();
   }
 
   function updateInterfaceSettings(patch: Partial<AppSettings["interface"]>) {
@@ -352,29 +333,10 @@
       sidebarRatio = layout.sidebarRatio;
       listRatio = layout.listRatio;
       generatorRatio = layout.generatorRatio;
-      if (settingsLoaded && appSettings.workspace.rememberLayout && !resizingPane) {
-        appSettings = {
-          ...appSettings,
-          workspace: {
-            ...appSettings.workspace,
-            paneLayout: { ...layout },
-          },
-        };
-        scheduleAppSettingsSave();
-      }
+      if (!resizingPane) rememberPaneLayout();
     },
     setResizingPane: (pane) => (resizingPane = pane),
-    onResizeEnd: () => {
-      if (!settingsLoaded || !appSettings.workspace.rememberLayout) return;
-      appSettings = {
-        ...appSettings,
-        workspace: {
-          ...appSettings.workspace,
-          paneLayout: { sidebarRatio, listRatio, generatorRatio },
-        },
-      };
-      scheduleAppSettingsSave();
-    },
+    onResizeEnd: rememberPaneLayout,
     beforeResize: () => {
       activePopover = null;
       openTypePicker = null;
@@ -412,51 +374,35 @@
 
   // 密码生成器控制器管理规则、生成结果和表单回填入口。
   const passwordGeneratorController = createPasswordGeneratorController({
-    read: (): PasswordGeneratorState => ({
-      panelOpen: generatorPanelOpen,
-      target: generatorTarget,
-      generatedPassword,
-      length: generatorLength,
-      lengthInput: generatorLengthInput,
-      useUpper,
-      useLower,
-      useNumbers,
-      useSymbols,
-      excludeSimilar,
-      preventRepeats,
-      minimumNumbers,
-      minimumSymbols,
-      allowedSymbols,
-      excludedCharacters,
-    }),
-    write: (state) => {
-      generatorPanelOpen = state.panelOpen;
-      generatorTarget = state.target;
-      generatedPassword = state.generatedPassword;
-      generatorLength = state.length;
-      generatorLengthInput = state.lengthInput;
-      useUpper = state.useUpper;
-      useLower = state.useLower;
-      useNumbers = state.useNumbers;
-      useSymbols = state.useSymbols;
-      excludeSimilar = state.excludeSimilar;
-      preventRepeats = state.preventRepeats;
-      minimumNumbers = state.minimumNumbers;
-      minimumSymbols = state.minimumSymbols;
-      allowedSymbols = state.allowedSymbols;
-      excludedCharacters = state.excludedCharacters;
-    },
+    read: () => generator,
+    write: (state) => (generator = state),
     openDialog: (dialog) => (activeDialog = dialog),
   });
+
+  function readSelection() {
+    return { items, selectedDeviceType, selectedId, selectedAccountId, selectedAccountIds };
+  }
+
+  function writeSelection(patch: Partial<ReturnType<typeof readSelection>>) {
+    if (patch.items) items = patch.items;
+    if (patch.selectedDeviceType) selectedDeviceType = patch.selectedDeviceType;
+    if (patch.selectedId !== undefined) selectedId = patch.selectedId;
+    if (patch.selectedAccountId !== undefined) selectedAccountId = patch.selectedAccountId;
+    if (patch.selectedAccountIds) selectedAccountIds = patch.selectedAccountIds;
+  }
+
+  const mutationActions = {
+    showStatus,
+    reportValidationError,
+    createSafetySnapshot,
+    offerSnapshotUndo,
+    setPendingConfirmation: (confirmation: PendingConfirmation | null) => (pendingConfirmation = confirmation),
+  };
 
   // 导航控制器同步分类、设备选择、搜索和工作区重置。
   const navigationController = createNavigationController({
     read: (): NavigationState => ({
-      items,
-      selectedDeviceType,
-      selectedId,
-      selectedAccountId,
-      selectedAccountIds,
+      ...readSelection(),
       searchQuery,
       sortMode,
       activePopover,
@@ -464,11 +410,7 @@
       visibleHistoryIds,
     }),
     write: (patch) => {
-      if (patch.items) items = patch.items;
-      if (patch.selectedDeviceType) selectedDeviceType = patch.selectedDeviceType;
-      if (patch.selectedId !== undefined) selectedId = patch.selectedId;
-      if (patch.selectedAccountId !== undefined) selectedAccountId = patch.selectedAccountId;
-      if (patch.selectedAccountIds) selectedAccountIds = patch.selectedAccountIds;
+      writeSelection(patch);
       if (patch.searchQuery !== undefined) searchQuery = patch.searchQuery;
       if (patch.sortMode) sortMode = patch.sortMode;
       if ("activePopover" in patch) activePopover = patch.activePopover ?? null;
@@ -484,40 +426,26 @@
   // 设备类型控制器处理类型资料、图标与删除确认。
   const deviceTypeController = createDeviceTypeController({
     read: (): DeviceTypeControllerState => ({
-      items,
+      ...readSelection(),
       customDeviceTypes,
-      selectedDeviceType,
-      selectedId,
-      selectedAccountIds,
       typeForm,
     }),
     write: (patch) => {
-      if (patch.items) items = patch.items;
+      writeSelection(patch);
       if (patch.customDeviceTypes) customDeviceTypes = patch.customDeviceTypes;
-      if (patch.selectedDeviceType) selectedDeviceType = patch.selectedDeviceType;
-      if (patch.selectedId !== undefined) selectedId = patch.selectedId;
-      if (patch.selectedAccountIds) selectedAccountIds = patch.selectedAccountIds;
       if (patch.typeForm) typeForm = patch.typeForm;
     },
     setActiveDialog: (dialog) => (activeDialog = dialog),
     setActivePopover: (popover) => (activePopover = popover),
-    setPendingConfirmation: (confirmation) => (pendingConfirmation = confirmation),
-    showStatus,
-    reportValidationError,
-    createSafetySnapshot,
-    offerSnapshotUndo,
+    ...mutationActions,
   });
 
   // 设备控制器负责设备表单和批量设备操作。
   const deviceController = createDeviceController({
     read: (): DeviceControllerState => ({
-      items,
+      ...readSelection(),
       selectedItem,
       selectedAccounts,
-      selectedDeviceType,
-      selectedId,
-      selectedAccountId,
-      selectedAccountIds,
       searchQuery,
       hasSelectedDevice,
       deviceTypeOptions,
@@ -528,11 +456,7 @@
       deviceTypeSearch,
     }),
     write: (patch) => {
-      if (patch.items) items = patch.items;
-      if (patch.selectedDeviceType) selectedDeviceType = patch.selectedDeviceType;
-      if (patch.selectedId !== undefined) selectedId = patch.selectedId;
-      if (patch.selectedAccountId !== undefined) selectedAccountId = patch.selectedAccountId;
-      if (patch.selectedAccountIds) selectedAccountIds = patch.selectedAccountIds;
+      writeSelection(patch);
       if (patch.searchQuery !== undefined) searchQuery = patch.searchQuery;
       if (patch.deviceForm) deviceForm = patch.deviceForm;
       if ("activeDialog" in patch) activeDialog = patch.activeDialog ?? null;
@@ -540,27 +464,19 @@
       if ("openTypePicker" in patch) openTypePicker = patch.openTypePicker ?? null;
       if (patch.deviceTypeSearch !== undefined) deviceTypeSearch = patch.deviceTypeSearch;
     },
-    getTypeMeta,
+    getTypeMeta: deviceTypeController.getTypeMeta,
     iconClassForType,
-    openAddTypeDialog,
-    showStatus,
-    reportValidationError,
-    createSafetySnapshot,
-    offerSnapshotUndo,
-    setPendingConfirmation: (confirmation) => (pendingConfirmation = confirmation),
+    openAddTypeDialog: deviceTypeController.openAddTypeDialog,
+    ...mutationActions,
   });
 
   // 账号与改密控制器维护账号选择、编辑、改密和密码历史。
   const accountPasswordController = createAccountPasswordController({
     read: (): AccountPasswordState => ({
-      items,
+      ...readSelection(),
       deviceTypeOptionsLength: deviceTypeOptions.length,
       selectedItem,
       hasSelectedDevice,
-      selectedDeviceType,
-      selectedId,
-      selectedAccountId,
-      selectedAccountIds,
       accountForm,
       passwordForm,
       bulkPasswordForm,
@@ -571,10 +487,7 @@
       visibleHistoryIds,
     }),
     write: (patch) => {
-      if (patch.items !== undefined) items = patch.items;
-      if (patch.selectedId !== undefined) selectedId = patch.selectedId;
-      if (patch.selectedAccountId !== undefined) selectedAccountId = patch.selectedAccountId;
-      if (patch.selectedAccountIds !== undefined) selectedAccountIds = patch.selectedAccountIds;
+      writeSelection(patch);
       if (patch.accountForm !== undefined) accountForm = patch.accountForm;
       if (patch.passwordForm !== undefined) passwordForm = patch.passwordForm;
       if (patch.bulkPasswordForm !== undefined) bulkPasswordForm = patch.bulkPasswordForm;
@@ -584,18 +497,14 @@
       if (patch.passwordVisible !== undefined) passwordVisible = patch.passwordVisible;
       if (patch.visibleHistoryIds !== undefined) visibleHistoryIds = patch.visibleHistoryIds;
     },
-    showStatus,
-    reportValidationError,
     copyText,
-    createSafetySnapshot,
-    offerSnapshotUndo,
     setActiveDialog: (dialog) => (activeDialog = dialog),
     getActiveDialog: () => activeDialog,
     setActivePopover: (popover) => (activePopover = popover),
-    setPendingConfirmation: (confirmation) => (pendingConfirmation = confirmation),
+    ...mutationActions,
     setOpenTypePicker: (scope) => (openTypePicker = scope),
-    getGeneratorState: () => ({ target: generatorTarget, generatedPassword }),
-    generatePassword,
+    getGeneratorState: () => generator,
+    generatePassword: passwordGeneratorController.generate,
     closeGeneratorPanel,
   });
 
@@ -630,7 +539,7 @@
     hasSelectedDevice: () => hasSelectedDevice,
     hasAccount: (id) => selectedAccounts.some((account) => account.id === id),
     selectDevice,
-    selectAccount,
+    selectAccount: accountPasswordController.selectAccount,
     setEditableContextTarget: (target) => {
       editableContextTarget = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement ? target : null;
       if (editableContextTarget) editableSelection = captureEditableSelection(editableContextTarget);
@@ -645,7 +554,7 @@
       openTypePicker,
       pendingConfirmation,
       activeDialog,
-      generatorPanelOpen,
+      generatorPanelOpen: generator.panelOpen,
       activePopover,
       searchQuery,
       filteredItems,
@@ -660,7 +569,7 @@
       if ("activePopover" in patch) activePopover = patch.activePopover ?? null;
     },
     actions: {
-      cancelPaneResize: () => layoutController.cancelResize(),
+      cancelPaneResize: layoutController.cancelResize,
       closeGenerator: () => closeGeneratorPanel(),
       closeOverlays,
       cancelPendingConfirmation,
@@ -674,12 +583,12 @@
         row?.scrollIntoView({ block: "nearest" });
       },
       focusSearch: focusSearchInput,
-      openAddAccount: openAddAccountDialog,
-      openAddDevice: () => openAddDeviceDialog(),
+      openAddAccount: accountPasswordController.openAddAccountDialog,
+      openAddDevice: () => deviceController.openAddDialog(),
       openGenerator: () => openGeneratorPanel(),
       openBulkPassword: () => document.getElementById("bulk-management-trigger")?.click(),
-      openPassword: openPasswordDialog,
-      openEditDevice: openEditDeviceDialog,
+      openPassword: () => accountPasswordController.openPasswordDialog(),
+      openEditDevice: deviceController.openEditDialog,
     },
   });
 
@@ -934,10 +843,6 @@
     }, operation);
   }
 
-  function requestRestoreSnapshot(snapshot: VaultSnapshot) {
-    snapshotController.requestRestore(snapshot);
-  }
-
   async function recoverVaultBackup() {
     await vaultStorageController.recoverBackup();
     if (vaultStorageState === "ready" && !vaultLocked) autoLockSession.schedule();
@@ -969,9 +874,9 @@
     void startup.start();
     overlayController.mount();
     const windowEvents = createWindowEvents(window, {
-      keydown: handleGlobalKeydown,
+      keydown: keyboardController.handle,
       activity: handleUserActivity,
-      resize: clampPaneLayout,
+      resize: layoutController.clamp,
       blur: handleWindowBlur,
     });
     windowEvents.mount();
@@ -1020,18 +925,16 @@
   }
 
   $: deviceTypeOptions = getVisibleDeviceTypeOptions(customDeviceTypes);
-  $: typeIconPresets = new Map(deviceTypeOptions.map(type => [type.uuid, type.iconPreset]));
-  $: selectedTypeIconPreset = typeIconPresets.get(selectedItem.deviceTypeUuid);
   $: deviceTypeRows = getDeviceTypeRows(deviceTypeOptions, deviceTypeSortMode, items);
   $: filteredDeviceTypeOptions = filterDeviceTypeChoices(deviceTypeOptions, deviceTypeSearch);
   $: if (activeDialog !== "bulk-password" && activeDialog !== "account-tag"
-    && activeDialog !== "delete-accounts" && generatorTarget !== "bulk-password") {
+    && activeDialog !== "delete-accounts" && generator.target !== "bulk-password") {
     clearBulkAccountDrafts();
   }
   $: filteredBulkTypeRows = filterDeviceTypeChoices(deviceTypeRows, bulkTypeSearch);
   $: {
     deviceTypeOptions;
-    selectedDeviceFormTypeMeta = getTypeMeta(deviceForm.deviceType);
+    selectedDeviceFormTypeMeta = deviceTypeController.getTypeMeta(deviceForm.deviceType);
   }
   $: selectedBulkTypeMeta = deviceTypeRows.find((type) => type.label === bulkPasswordForm.deviceType) ?? deviceTypeRows[0];
 
@@ -1083,7 +986,7 @@
   ]);
   $: {
     items;
-    selectedTypeDeviceCount = getDeviceTypeCount(selectedDeviceType);
+    selectedTypeDeviceCount = deviceTypeController.getDeviceTypeCount(selectedDeviceType);
   }
   $: canDeleteSelectedDeviceType = selectedDeviceType !== "全部设备" && selectedTypeDeviceCount === 0;
   $: listContextLabel = selectedDeviceType;
@@ -1092,7 +995,7 @@
   $: bulkPasswordAllMatches = accountPasswordDerived.bulkPasswordAllMatches;
   $: bulkPasswordSelectedMatches = accountPasswordDerived.bulkPasswordSelectedMatches;
   $: {
-    generatorTarget;
+    generator.target;
     canUseGeneratorForCurrentAccount = accountPasswordController.canUseGeneratorForCurrentAccount();
     canUseGeneratorForBulkUpdate = accountPasswordController.canUseGeneratorForBulkUpdate();
   }
@@ -1120,20 +1023,9 @@
 
   function persistLastView(selectedDeviceUuid = selectedItem?.uuid ?? "") {
     if (!settingsLoaded || !appSettings.workspace.rememberLastView) return;
-    appSettings = {
-      ...appSettings,
-      workspace: {
-        ...appSettings.workspace,
-        lastView: {
-          ...appSettings.workspace.lastView,
-          deviceType: selectedDeviceType,
-          searchQuery,
-          sortMode,
-          selectedDeviceUuid,
-        },
-      },
-    };
-    scheduleAppSettingsSave();
+    saveWorkspaceSettings({
+      lastView: { ...appSettings.workspace.lastView, deviceType: selectedDeviceType, searchQuery, sortMode, selectedDeviceUuid },
+    });
   }
 
   function selectDevice(id: number) {
@@ -1199,6 +1091,15 @@
   }
 
   // 资产库锁定时清除各功能保留的敏感视图和草稿。
+  function clearRecoveryFiles() {
+    recoveryKey = "";
+    recoveryAcknowledged = false;
+    recoveryFileContent = "";
+    recoveryFileName = "";
+    recoveryFileSaved = false;
+    recoveryFileError = "";
+  }
+
   function clearSensitiveVaultState() {
     backupController.clear();
     statusController.destroy();
@@ -1217,9 +1118,7 @@
     historyOpen = false;
     historyContextKey = "";
     visibleHistoryIds = [];
-    generatedPassword = "";
-    generatorPanelOpen = false;
-    generatorTarget = null;
+    generator = { ...generator, generatedPassword: "", panelOpen: false, target: null };
     activeDialog = null;
     activePopover = null;
     pendingConfirmation = null;
@@ -1235,13 +1134,8 @@
     deviceForm = createEmptyDeviceForm();
     vaultPasswordForm = { currentPassword: "", newPassword: "", confirmPassword: "" };
     vaultPasswordError = "";
-    recoveryKey = "";
-    recoveryAcknowledged = false;
+    clearRecoveryFiles();
     recoveryError = "";
-    recoveryFileContent = "";
-    recoveryFileName = "";
-    recoveryFileSaved = false;
-    recoveryFileError = "";
     revealResetToken += 1;
   }
 
@@ -1425,13 +1319,8 @@
     if (!recoveryKey || !recoveryFileSaved || !recoveryAcknowledged) return;
     const wasLocked = vaultLocked;
     const passwordMode = vaultPasswordDialogMode;
-    recoveryKey = "";
-    recoveryAcknowledged = false;
+    clearRecoveryFiles();
     recoveryError = "";
-    recoveryFileContent = "";
-    recoveryFileName = "";
-    recoveryFileSaved = false;
-    recoveryFileError = "";
     if (wasLocked) {
       vaultLocked = false;
       vaultUnlockError = "";
@@ -1635,26 +1524,6 @@
     statusController.show(message, duration, actionLabel, action, presentation);
   }
 
-  function dismissStatus() {
-    statusController.dismiss();
-  }
-
-  function runStatusAction() {
-    statusController.runAction();
-  }
-
-  function pauseStatusDismiss() {
-    statusController.pause();
-  }
-
-  function resumeStatusDismiss() {
-    statusController.resume();
-  }
-
-  function generatePassword() {
-    passwordGeneratorController.generate();
-  }
-
   function openGeneratorPanel(target: GeneratorTarget = null) {
     activePopover = null;
     openTypePicker = null;
@@ -1667,43 +1536,10 @@
     passwordGeneratorController.close(restoreDialog);
   }
 
-  function setGeneratorLength(length: number, syncInput = true) {
-    passwordGeneratorController.setLength(length, syncInput);
-  }
-
-  function setGeneratorMinimumNumbers(value: number | string) {
-    passwordGeneratorController.setMinimumNumbers(value);
-  }
-
-  function setGeneratorMinimumSymbols(value: number | string) {
-    passwordGeneratorController.setMinimumSymbols(value);
-  }
-
-  function setAllowedSymbols(value: string) {
-    passwordGeneratorController.setAllowedSymbols(value);
-  }
-
-  function setExcludedCharacters(value: string) {
-    passwordGeneratorController.setExcludedCharacters(value);
-  }
-
-  function handleGeneratorLengthInput(value: string) {
-    passwordGeneratorController.handleLengthInput(value);
-  }
-
-  function commitGeneratorLengthInput() {
-    passwordGeneratorController.commitLengthInput();
-  }
-
-  function handleGeneratorLengthKeydown(event: KeyboardEvent) {
-    passwordGeneratorController.handleLengthKeydown(event);
-  }
-
   function setSortMode(mode: SortMode) {
     navigationController.setSortMode(mode);
     if (settingsLoaded && mode !== appSettings.workspace.deviceSortMode) {
-      appSettings = { ...appSettings, workspace: { ...appSettings.workspace, deviceSortMode: mode } };
-      scheduleAppSettingsSave();
+      saveWorkspaceSettings({ deviceSortMode: mode });
     }
     persistLastView();
   }
@@ -1712,33 +1548,8 @@
     if (mode === deviceTypeSortMode) return;
     deviceTypeSortMode = mode;
     if (settingsLoaded) {
-      appSettings = { ...appSettings, workspace: { ...appSettings.workspace, deviceTypeSortMode: mode } };
-      scheduleAppSettingsSave();
+      saveWorkspaceSettings({ deviceTypeSortMode: mode });
     }
-  }
-
-  function clampPaneLayout() {
-    layoutController.clamp();
-  }
-
-  function startPaneResize(pane: ResizePane, event: PointerEvent) {
-    layoutController.startResize(pane, event);
-  }
-
-  function maskPassword(password: string) {
-    return accountPasswordController.maskPassword(password);
-  }
-
-  function toggleHistoryPassword(id: number) {
-    accountPasswordController.toggleHistoryPassword(id);
-  }
-
-  function useGeneratedPasswordForCurrentDevice() {
-    accountPasswordController.useGeneratedPasswordForCurrentDevice();
-  }
-
-  function useGeneratedPasswordForBulkUpdate() {
-    accountPasswordController.useGeneratedPasswordForBulkUpdate();
   }
 
   function copySelectedDeviceInfo() {
@@ -1750,68 +1561,8 @@
     copyText(formatDeviceInfo(selectedItem), "设备信息");
   }
 
-  function copySelectedAccountInfo() {
-    accountPasswordController.copySelectedAccountInfo();
-  }
-
-  function selectAccount(id: number) {
-    accountPasswordController.selectAccount(id);
-  }
-
-  function toggleAccountBatchSelection(id: number) {
-    accountPasswordController.toggleAccountBatchSelection(id);
-  }
-
-  function selectAllCurrentAccounts() {
-    accountPasswordController.selectAllCurrentAccounts();
-  }
-
-  function clearAccountBatchSelection() {
-    accountPasswordController.clearAccountBatchSelection();
-  }
-
-  function getTypeMeta(deviceType: string) {
-    return deviceTypeController.getTypeMeta(deviceType);
-  }
-
   function iconClassForType(deviceType: string) {
     return resolveIconClassForType(deviceType, deviceTypeOptions);
-  }
-
-  function getDeviceTypeCount(deviceType: "全部设备" | DeviceType) {
-    return deviceTypeController.getDeviceTypeCount(deviceType);
-  }
-
-  function canDeleteDeviceType(deviceType: "全部设备" | DeviceType) {
-    return deviceTypeController.canDeleteDeviceType(deviceType);
-  }
-
-  function openPopover(popover: ActivePopover, event: MouseEvent) {
-    overlayController.openPopover(popover, event);
-  }
-
-  function openTypeContextMenu(deviceType: "全部设备" | DeviceType, event: MouseEvent) {
-    overlayController.openTypeContextMenu(deviceType, event);
-  }
-
-  function openDeviceContextMenu(id: number, event: MouseEvent) {
-    overlayController.openDeviceContextMenu(id, event);
-  }
-
-  function openAccountContextMenu(id: number, event: MouseEvent) {
-    overlayController.openAccountContextMenu(id, event);
-  }
-
-  function openTypeBlankContextMenu(event: MouseEvent) {
-    overlayController.openTypeBlankContextMenu(event);
-  }
-
-  function openDeviceListBlankContextMenu(event: MouseEvent) {
-    overlayController.openDeviceListBlankContextMenu(event);
-  }
-
-  function openDetailBlankContextMenu(event: MouseEvent) {
-    overlayController.openDetailBlankContextMenu(event);
   }
 
   function closeOverlays() {
@@ -1828,12 +1579,7 @@
     if (returnToSecuritySettings) {
       vaultPasswordForm = { currentPassword: "", newPassword: "", confirmPassword: "" };
       vaultPasswordError = "";
-      recoveryKey = "";
-      recoveryAcknowledged = false;
-      recoveryFileContent = "";
-      recoveryFileName = "";
-      recoveryFileSaved = false;
-      recoveryFileError = "";
+      clearRecoveryFiles();
     }
     overlayController.closeOverlays();
     dataDialogReturnToSettings = false;
@@ -1858,8 +1604,8 @@
   }
 
   function saveActiveDialog() {
-    if (activeDialog === "type") return saveDeviceType();
-    if (activeDialog === "password") return savePasswordUpdate();
+    if (activeDialog === "type") return deviceTypeController.saveDeviceType();
+    if (activeDialog === "password") return accountPasswordController.savePasswordUpdate();
     if (activeDialog === "bulk-password" || activeDialog === "account-tag" || activeDialog === "delete-accounts") {
       document.getElementById("bulk-password-action")?.click();
       return;
@@ -1868,79 +1614,11 @@
       (document.getElementById("bulk-device-edit") as HTMLFormElement | null)?.requestSubmit();
       return;
     }
-    if (activeDialog === "account") return saveAccount();
-    if (activeDialog === "device") return saveDevice();
+    if (activeDialog === "account") return accountPasswordController.saveAccount();
+    if (activeDialog === "device") return deviceController.save();
     if (activeDialog === "export-config") {
       (document.getElementById("export-config-form") as HTMLFormElement | null)?.requestSubmit();
     }
-  }
-
-  function handleGlobalKeydown(event: KeyboardEvent) {
-    keyboardController.handle(event);
-  }
-
-  function openAddTypeDialog() {
-    deviceTypeController.openAddTypeDialog();
-  }
-
-  function openEditTypeDialog(deviceType: "全部设备" | DeviceType = selectedDeviceType) {
-    deviceTypeController.openEditTypeDialog(deviceType);
-  }
-
-  function requestDeleteDeviceType(deviceType: "全部设备" | DeviceType = selectedDeviceType) {
-    deviceTypeController.requestDeleteDeviceType(deviceType);
-  }
-
-  async function deleteDeviceType(confirmation?: PendingConfirmation) {
-    return deviceTypeController.deleteDeviceType(confirmation ?? { deviceType: selectedDeviceType });
-  }
-
-  function saveDeviceType() {
-    deviceTypeController.saveDeviceType();
-  }
-
-  function executeSaveDeviceType(confirmation?: PendingConfirmation) {
-    return deviceTypeController.executeSaveDeviceType(confirmation);
-  }
-
-  function openAddDeviceDialog(deviceType = selectedDeviceType) {
-    deviceController.openAddDialog(deviceType);
-  }
-
-  function openEditDeviceDialog() {
-    deviceController.openEditDialog();
-  }
-
-  function saveDevice() {
-    deviceController.save();
-  }
-
-  function executeSaveDevice(confirmation?: PendingConfirmation) {
-    return deviceController.executeSaveDevice(confirmation);
-  }
-
-  function openAddAccountDialog() {
-    accountPasswordController.openAddAccountDialog();
-  }
-
-  function openEditAccountDialog() {
-    accountPasswordController.openEditAccountDialog();
-  }
-
-  function saveAccount() {
-    accountPasswordController.saveAccount();
-  }
-
-  function requestDeleteSelectedAccount() {
-    accountPasswordController.requestDeleteSelectedAccount();
-  }
-
-  function openPasswordDialog() {
-    accountPasswordController.openPasswordDialog();
-  }
-
-  function requestRestoreHistoryPassword(history: PasswordHistory) {
-    accountPasswordController.requestRestoreHistoryPassword(history);
   }
 
   function openBulkDevices() {
@@ -1996,40 +1674,8 @@
     else accountPasswordController.requestBulkDelete(targets);
   }
 
-  function setBulkPasswordDeviceType(deviceType: "全部设备" | DeviceType) {
-    accountPasswordController.setBulkPasswordDeviceType(deviceType);
-  }
-
-  function setDeviceFormType(deviceType: DeviceType) {
-    deviceController.setFormType(deviceType);
-  }
-
   function toggleTypePicker(scope: TypePickerScope) {
     openTypePicker = openTypePicker === scope ? null : scope;
-  }
-
-  function isBulkPasswordMatchSelected(match: BulkPasswordMatch) {
-    return accountPasswordController.isBulkPasswordMatchSelected(match);
-  }
-
-  function clearBulkPasswordMatches() {
-    accountPasswordController.clearBulkPasswordMatches();
-  }
-
-  function savePasswordUpdate() {
-    accountPasswordController.savePasswordUpdate();
-  }
-
-  function saveBulkPasswordUpdate() {
-    accountPasswordController.saveBulkPasswordUpdate();
-  }
-
-  async function deleteSelectedDevice(confirmation: PendingConfirmation) {
-    return deviceController.deleteSelected(confirmation);
-  }
-
-  function requestDeleteSelectedDevice() {
-    deviceController.requestDeleteSelected();
   }
 
   type ConfirmationContext = {
@@ -2047,13 +1693,13 @@
     "update-password": ({ confirmation }) => accountPasswordController.executePasswordConfirmation(confirmation),
     "bulk-update-password": ({ confirmation }) => accountPasswordController.executePasswordConfirmation(confirmation),
     "restore-history": ({ confirmation }) => accountPasswordController.executePasswordConfirmation(confirmation),
-    "delete-device-type": ({ confirmation }) => deleteDeviceType(confirmation),
-    "delete-device": ({ confirmation }) => deleteSelectedDevice(confirmation),
+    "delete-device-type": ({ confirmation }) => deviceTypeController.deleteDeviceType(confirmation),
+    "delete-device": ({ confirmation }) => deviceController.deleteSelected(confirmation),
     "import-config": ({ importedConfig, configFormat, importMode, xlsxOverwriteDeviceKeys }) => {
       if (!importedConfig) throw new Error("待导入配置已失效，请重新选择文件");
       return applyImportedConfig(importedConfig, configFormat, importMode, xlsxOverwriteDeviceKeys);
     },
-    "save-device": ({ confirmation }) => executeSaveDevice(confirmation),
+    "save-device": ({ confirmation }) => deviceController.executeSaveDevice(confirmation),
     "bulk-delete-devices": ({ confirmation }) => deviceController.executeBulkDelete(confirmation),
     "bulk-delete-accounts": async ({ confirmation }) => {
       const applied = await accountPasswordController.executeBulkDelete(confirmation);
@@ -2062,7 +1708,7 @@
     },
     "bulk-edit-accounts": ({ confirmation }) => accountPasswordController.executeBulkEditAccounts(confirmation),
     "bulk-edit-devices": ({ confirmation }) => deviceController.executeBulkEdit(confirmation),
-    "save-device-type": ({ confirmation }) => executeSaveDeviceType(confirmation),
+    "save-device-type": ({ confirmation }) => deviceTypeController.executeSaveDeviceType(confirmation),
     "restore-snapshot": ({ confirmation }) => {
       if (!confirmation.snapshotId) throw new Error("数据快照目标信息不完整，请重新选择快照");
       return restoreSnapshot(confirmation.snapshotId, true);
@@ -2166,22 +1812,22 @@
 
   const appDialogActions = {
     closeOverlays,
-    saveDeviceType,
+    saveDeviceType: deviceTypeController.saveDeviceType,
     openGeneratorPanel,
     selectBulkAccountOperation,
     toggleTypePicker,
-    setBulkPasswordDeviceType,
-    clearBulkPasswordFilters: () => accountPasswordController.clearBulkPasswordFilters(),
-    removeBulkPasswordSelection: (keys: string[]) => accountPasswordController.removeBulkPasswordSelection(keys),
-    clearBulkPasswordMatches,
-    isBulkPasswordMatchSelected,
-    setBulkPasswordMatchesSelected: (matches: BulkPasswordMatch[], selected: boolean) => accountPasswordController.setBulkPasswordMatchesSelected(matches, selected),
-    saveBulkPasswordUpdate,
+    setBulkPasswordDeviceType: accountPasswordController.setBulkPasswordDeviceType,
+    clearBulkPasswordFilters: accountPasswordController.clearBulkPasswordFilters,
+    removeBulkPasswordSelection: accountPasswordController.removeBulkPasswordSelection,
+    clearBulkPasswordMatches: accountPasswordController.clearBulkPasswordMatches,
+    isBulkPasswordMatchSelected: accountPasswordController.isBulkPasswordMatchSelected,
+    setBulkPasswordMatchesSelected: accountPasswordController.setBulkPasswordMatchesSelected,
+    saveBulkPasswordUpdate: accountPasswordController.saveBulkPasswordUpdate,
     previewBulkAccountOperation,
-    savePasswordUpdate,
-    saveAccount,
-    setDeviceFormType,
-    saveDevice,
+    savePasswordUpdate: accountPasswordController.savePasswordUpdate,
+    saveAccount: accountPasswordController.saveAccount,
+    setDeviceFormType: deviceController.setFormType,
+    saveDevice: deviceController.save,
     exportConfig,
   };
 
@@ -2224,15 +1870,15 @@
     setDeviceTypeSortMode,
     setSortMode,
     selectDeviceType,
-    openEditTypeDialog: withMenuDialogOpener(openEditTypeDialog),
-    requestDeleteDeviceType: withMenuDialogOpener(requestDeleteDeviceType),
-    canDeleteDeviceType,
-    getDeviceTypeCount,
-    openAddTypeDialog: withMenuDialogOpener(openAddTypeDialog),
+    openEditTypeDialog: withMenuDialogOpener(deviceTypeController.openEditTypeDialog),
+    requestDeleteDeviceType: withMenuDialogOpener(deviceTypeController.requestDeleteDeviceType),
+    canDeleteDeviceType: deviceTypeController.canDeleteDeviceType,
+    getDeviceTypeCount: deviceTypeController.getDeviceTypeCount,
+    openAddTypeDialog: withMenuDialogOpener(deviceTypeController.openAddTypeDialog),
     clearSearch,
-    openAddDeviceDialog: withMenuDialogOpener(openAddDeviceDialog),
-    openEditDeviceDialog: withMenuDialogOpener(openEditDeviceDialog),
-    requestDeleteSelectedDevice: withMenuDialogOpener(requestDeleteSelectedDevice),
+    openAddDeviceDialog: withMenuDialogOpener(deviceController.openAddDialog),
+    openEditDeviceDialog: withMenuDialogOpener(deviceController.openEditDialog),
+    requestDeleteSelectedDevice: withMenuDialogOpener(deviceController.requestDeleteSelected),
     copySelectedDeviceInfo,
     openPasswordDialog: withMenuDialogOpener(() => accountPasswordController.openPasswordDialog(selectedAccountId)),
     copySelectedAccountInfo: () => accountPasswordController.copySelectedAccountInfo(selectedAccountId),
@@ -2250,24 +1896,24 @@
   };
 
   const deviceDetailActions = {
-    openDetailBlankContextMenu,
-    openAccountContextMenu,
-    openAddAccountDialog,
-    openPasswordDialog,
-    copySelectedAccountInfo,
-    openEditAccountDialog,
-    requestDeleteSelectedAccount,
+    openDetailBlankContextMenu: overlayController.openDetailBlankContextMenu,
+    openAccountContextMenu: overlayController.openAccountContextMenu,
+    openAddAccountDialog: accountPasswordController.openAddAccountDialog,
+    openPasswordDialog: () => accountPasswordController.openPasswordDialog(),
+    copySelectedAccountInfo: () => accountPasswordController.copySelectedAccountInfo(),
+    openEditAccountDialog: () => accountPasswordController.openEditAccountDialog(),
+    requestDeleteSelectedAccount: () => accountPasswordController.requestDeleteSelectedAccount(),
     copyText,
-    selectAccount,
-    toggleAccountBatchSelection,
-    selectAllCurrentAccounts,
-    clearAccountBatchSelection,
-    maskPassword,
-    toggleHistoryPassword,
-    requestRestoreHistoryPassword,
+    selectAccount: accountPasswordController.selectAccount,
+    toggleAccountBatchSelection: accountPasswordController.toggleAccountBatchSelection,
+    selectAllCurrentAccounts: accountPasswordController.selectAllCurrentAccounts,
+    clearAccountBatchSelection: accountPasswordController.clearAccountBatchSelection,
+    maskPassword: accountPasswordController.maskPassword,
+    toggleHistoryPassword: accountPasswordController.toggleHistoryPassword,
+    requestRestoreHistoryPassword: accountPasswordController.requestRestoreHistoryPassword,
     toggleHistorySort: () => (historySortDesc = !historySortDesc),
     clearSearch,
-    openAddDeviceDialog: () => openAddDeviceDialog(),
+    openAddDeviceDialog: () => deviceController.openAddDialog(),
   };
 
   const workspaceActions = {
@@ -2277,27 +1923,27 @@
         closeOverlays();
         sidebarCollapsed = !sidebarCollapsed;
       },
-      openTypeBlankContextMenu,
-      openAddTypeDialog,
-      openEditTypeDialog,
-      requestDeleteSelectedType: () => requestDeleteDeviceType(selectedDeviceType),
-      openTypeSortPopover: (event: MouseEvent) => openPopover("type-sort", event),
+      openTypeBlankContextMenu: overlayController.openTypeBlankContextMenu,
+      openAddTypeDialog: deviceTypeController.openAddTypeDialog,
+      openEditTypeDialog: deviceTypeController.openEditTypeDialog,
+      requestDeleteSelectedType: () => deviceTypeController.requestDeleteDeviceType(selectedDeviceType),
+      openTypeSortPopover: (event: MouseEvent) => overlayController.openPopover("type-sort", event),
       selectDeviceType,
-      openTypeContextMenu,
+      openTypeContextMenu: overlayController.openTypeContextMenu,
     },
     topbar: {
       updateSearchValue,
-      openBulkManagement: (event: MouseEvent) => openPopover("bulk-management", event),
+      openBulkManagement: (event: MouseEvent) => overlayController.openPopover("bulk-management", event),
       openGeneratorPanel: () => openGeneratorPanel(),
       openSettings,
     },
     deviceList: {
-      openAddDeviceDialog: () => openAddDeviceDialog(),
-      openEditDeviceDialog,
-      requestDeleteSelectedDevice,
-      openDeviceSortPopover: (event: MouseEvent) => openPopover("device-sort", event),
-      openDeviceContextMenu,
-      openDeviceListBlankContextMenu,
+      openAddDeviceDialog: () => deviceController.openAddDialog(),
+      openEditDeviceDialog: deviceController.openEditDialog,
+      requestDeleteSelectedDevice: deviceController.requestDeleteSelected,
+      openDeviceSortPopover: (event: MouseEvent) => overlayController.openPopover("device-sort", event),
+      openDeviceContextMenu: overlayController.openDeviceContextMenu,
+      openDeviceListBlankContextMenu: overlayController.openDeviceListBlankContextMenu,
       selectDevice,
     },
     deviceDetail: deviceDetailActions,
@@ -2305,27 +1951,26 @@
 
   const passwordGeneratorActions = {
     closeGeneratorPanel,
-    startGeneratorResize: (event: PointerEvent) => startPaneResize("generator", event),
-    cancelGeneratorResize: () => layoutController.cancelResize(),
-    setGeneratorWidthRatio: (ratio: number) => layoutController.setGeneratorRatio(ratio),
-    generatePassword,
-    copyGeneratedPassword: () => copyText(generatedPassword, "生成密码"),
-    setGeneratorLength,
-    setGeneratorMinimumNumbers,
-    setGeneratorMinimumSymbols,
-    setAllowedSymbols,
-    setExcludedCharacters,
-    handleGeneratorLengthInput,
-    commitGeneratorLengthInput,
-    handleGeneratorLengthKeydown,
-    useGeneratedPasswordForCurrentDevice,
-    useGeneratedPasswordForBulkUpdate,
+    startGeneratorResize: (event: PointerEvent) => layoutController.startResize("generator", event),
+    cancelGeneratorResize: layoutController.cancelResize,
+    setGeneratorWidthRatio: layoutController.setGeneratorRatio,
+    generatePassword: passwordGeneratorController.generate,
+    copyGeneratedPassword: () => copyText(generator.generatedPassword, "生成密码"),
+    setGeneratorLength: passwordGeneratorController.setLength,
+    setGeneratorMinimumNumbers: passwordGeneratorController.setMinimumNumbers,
+    setGeneratorMinimumSymbols: passwordGeneratorController.setMinimumSymbols,
+    setAllowedSymbols: passwordGeneratorController.setAllowedSymbols,
+    setExcludedCharacters: passwordGeneratorController.setExcludedCharacters,
+    handleGeneratorLengthInput: passwordGeneratorController.handleLengthInput,
+    commitGeneratorLengthInput: passwordGeneratorController.commitLengthInput,
+    handleGeneratorLengthKeydown: passwordGeneratorController.handleLengthKeydown,
+    useGeneratedPasswordForCurrentDevice: accountPasswordController.useGeneratedPasswordForCurrentDevice,
+    useGeneratedPasswordForBulkUpdate: accountPasswordController.useGeneratedPasswordForBulkUpdate,
   };
 
   // 将共享状态组装成各个组件所需的数据。
   $: appDialogView = {
     selectedItem,
-    selectedTypeIconPreset,
     selectedBulkTypeMeta,
     selectedDeviceFormTypeMeta,
     filteredBulkTypeRows,
@@ -2373,12 +2018,12 @@
   };
 
   $: deviceDetailModel = {
+    activeType: deviceTypeOptions.find(type => type.label === selectedDeviceType),
     hasSelectedDevice,
     hasDevices,
     hasDeviceTypes: deviceTypeOptions.length > 0,
     searchQuery,
     selectedItem,
-    selectedTypeIconPreset,
     selectedAccounts,
     selectedAccount,
     selectedAccountIds,
@@ -2406,7 +2051,6 @@
     },
     deviceList: {
       filteredItems,
-      typeIconPresets,
       selectedId: selectedItem.id,
       searchQuery,
       hasDevices,
@@ -2478,7 +2122,7 @@
     validationFeedback={formValidationFeedback}
     appDialogView={appDialogView}
     appDialogActions={appDialogActions}
-    snapshots={{ items: vaultSnapshots, close: closeOverlays, restore: requestRestoreSnapshot }}
+    snapshots={{ items: vaultSnapshots, close: closeOverlays, restore: snapshotController.requestRestore }}
     confirmation={{
       pending: pendingConfirmation,
       busy: confirmationBusy,
@@ -2495,30 +2139,17 @@
         }
       },
     }}
-    {generatorPanelOpen}
-    bind:generatedPassword
-    bind:generatorLength
-    bind:generatorLengthInput
-    bind:useUpper
-    bind:useLower
-    bind:useNumbers
-    bind:useSymbols
-    bind:excludeSimilar
-    bind:preventRepeats
-    bind:minimumNumbers
-    bind:minimumSymbols
-    bind:allowedSymbols
-    bind:excludedCharacters
+    bind:generator
     passwordGeneratorView={passwordGeneratorView}
     passwordGeneratorActions={passwordGeneratorActions}
     status={{
       message: statusMessage,
       presentation: statusPresentation,
-      pause: pauseStatusDismiss,
-      resume: resumeStatusDismiss,
-      dismiss: dismissStatus,
+      pause: statusController.pause,
+      resume: statusController.resume,
+      dismiss: statusController.dismiss,
       actionLabel: statusActionLabel,
-      runAction: runStatusAction,
+      runAction: statusController.runAction,
     }}
     {backupView}
     backupActions={backupController}

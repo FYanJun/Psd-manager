@@ -12,22 +12,10 @@
   import ExclusionRulesSection from "./password-generator/ExclusionRulesSection.svelte";
   import GeneratorFooterActions from "./password-generator/GeneratorFooterActions.svelte";
   import GeneratorResult from "./password-generator/GeneratorResult.svelte";
-  import type { DeviceAccount, VaultItem } from "../lib/types";
   import type { PasswordGeneratorActions, PasswordGeneratorView } from "../lib/view-models";
 
-  export let generatedPassword = "";
-  export let generatorLength = 8;
-  export let generatorLengthInput = "8";
-  export let useUpper = true;
-  export let useLower = true;
-  export let useNumbers = true;
-  export let useSymbols = true;
-  export let excludeSimilar = true;
-  export let preventRepeats = false;
-  export let minimumNumbers = 2;
-  export let minimumSymbols = 2;
-  export let allowedSymbols = "";
-  export let excludedCharacters = "";
+  import type { PasswordGeneratorState } from "../lib/controllers/password-generator-controller";
+  export let generator: PasswordGeneratorState;
   export let view: PasswordGeneratorView;
   export let actions: PasswordGeneratorActions;
 
@@ -73,25 +61,6 @@
     actions.setGeneratorWidthRatio(next);
   }
 
-  let canUseGeneratorForCurrentAccount: boolean;
-  let canUseGeneratorForBulkUpdate: boolean;
-  let selectedItem: VaultItem;
-  let selectedAccount: DeviceAccount;
-  let itemCount: number;
-  let closeGeneratorPanel: PasswordGeneratorActions["closeGeneratorPanel"];
-  let startGeneratorResize: PasswordGeneratorActions["startGeneratorResize"];
-  let generatePassword: PasswordGeneratorActions["generatePassword"];
-  let copyGeneratedPassword: PasswordGeneratorActions["copyGeneratedPassword"];
-  let setGeneratorLength: PasswordGeneratorActions["setGeneratorLength"];
-  let setGeneratorMinimumNumbers: PasswordGeneratorActions["setGeneratorMinimumNumbers"];
-  let setGeneratorMinimumSymbols: PasswordGeneratorActions["setGeneratorMinimumSymbols"];
-  let setAllowedSymbols: PasswordGeneratorActions["setAllowedSymbols"];
-  let setExcludedCharacters: PasswordGeneratorActions["setExcludedCharacters"];
-  let handleGeneratorLengthInput: PasswordGeneratorActions["handleGeneratorLengthInput"];
-  let commitGeneratorLengthInput: PasswordGeneratorActions["commitGeneratorLengthInput"];
-  let handleGeneratorLengthKeydown: PasswordGeneratorActions["handleGeneratorLengthKeydown"];
-  let useGeneratedPasswordForCurrentDevice: PasswordGeneratorActions["useGeneratedPasswordForCurrentDevice"];
-  let useGeneratedPasswordForBulkUpdate: PasswordGeneratorActions["useGeneratedPasswordForBulkUpdate"];
 
   $: ({ canUseGeneratorForCurrentAccount, canUseGeneratorForBulkUpdate, selectedItem, selectedAccount, itemCount } = view);
   $: ({ closeGeneratorPanel, startGeneratorResize, generatePassword, copyGeneratedPassword,
@@ -135,16 +104,16 @@
     </button>
   </header>
 
-  <GeneratorResult {generatedPassword} {generatePassword} {copyGeneratedPassword} revealResetToken={view.revealResetToken} />
+  <GeneratorResult generatedPassword={generator.generatedPassword} {generatePassword} {copyGeneratedPassword} revealResetToken={view.revealResetToken} />
 
   <div class="drawer-body">
     <BasicRulesSection
-      {generatorLength}
-      {generatorLengthInput}
-      {useNumbers}
-      {useSymbols}
-      {minimumNumbers}
-      {minimumSymbols}
+      generatorLength={generator.length}
+      generatorLengthInput={generator.lengthInput}
+      useNumbers={generator.useNumbers}
+      useSymbols={generator.useSymbols}
+      minimumNumbers={generator.minimumNumbers}
+      minimumSymbols={generator.minimumSymbols}
       {setGeneratorLength}
       {setGeneratorMinimumNumbers}
       {setGeneratorMinimumSymbols}
@@ -153,25 +122,25 @@
       {handleGeneratorLengthKeydown}
     />
     <CharacterRulesSection
-      bind:useUpper
-      bind:useLower
-      bind:useNumbers
-      bind:useSymbols
-      {allowedSymbols}
+      bind:useUpper={generator.useUpper}
+      bind:useLower={generator.useLower}
+      bind:useNumbers={generator.useNumbers}
+      bind:useSymbols={generator.useSymbols}
+      allowedSymbols={generator.allowedSymbols}
       {generatePassword}
       {setAllowedSymbols}
     />
     <ExclusionRulesSection
-      bind:excludeSimilar
-      bind:preventRepeats
-      {excludedCharacters}
+      bind:excludeSimilar={generator.excludeSimilar}
+      bind:preventRepeats={generator.preventRepeats}
+      excludedCharacters={generator.excludedCharacters}
       {generatePassword}
       {setExcludedCharacters}
     />
   </div>
 
   <GeneratorFooterActions
-    {generatedPassword}
+    generatedPassword={generator.generatedPassword}
     {closeGeneratorPanel}
     {canUseGeneratorForCurrentAccount}
     {canUseGeneratorForBulkUpdate}

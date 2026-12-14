@@ -35,6 +35,7 @@
     PasswordGeneratorView,
   } from "../lib/view-models";
 
+  import type { PasswordGeneratorState } from "../lib/controllers/password-generator-controller";
   import type { FormValidationFeedback } from "../lib/form-validation";
 
   export let backupView: BackupView = emptyBackupView();
@@ -76,20 +77,7 @@
     setImportMode: (mode: ConfigImportMode) => void;
     setXlsxOverwriteDeviceKeys: (keys: string[]) => void;
   };
-  export let generatorPanelOpen = false;
-  export let generatedPassword = "";
-  export let generatorLength = 8;
-  export let generatorLengthInput = "8";
-  export let useUpper = true;
-  export let useLower = true;
-  export let useNumbers = true;
-  export let useSymbols = true;
-  export let excludeSimilar = true;
-  export let preventRepeats = false;
-  export let minimumNumbers = 2;
-  export let minimumSymbols = 2;
-  export let allowedSymbols = "";
-  export let excludedCharacters = "";
+  export let generator: PasswordGeneratorState;
   export let passwordGeneratorView: PasswordGeneratorView;
   export let passwordGeneratorActions: PasswordGeneratorActions;
   export let status: {
@@ -191,21 +179,9 @@
   setXlsxOverwriteDeviceKeys={confirmation.setXlsxOverwriteDeviceKeys}
 />
 
-{#if generatorPanelOpen}
+{#if generator.panelOpen}
   <PasswordGeneratorDrawer
-    bind:generatedPassword
-    bind:generatorLength
-    bind:generatorLengthInput
-    bind:useUpper
-    bind:useLower
-    bind:useNumbers
-    bind:useSymbols
-    bind:excludeSimilar
-    bind:preventRepeats
-    bind:minimumNumbers
-    bind:minimumSymbols
-    bind:allowedSymbols
-    bind:excludedCharacters
+    bind:generator
     view={passwordGeneratorView}
     actions={passwordGeneratorActions}
   />

@@ -1,6 +1,7 @@
 // 负责账号选择、增删改、批量标签调整和凭据复制。
 
-import { createAccountFromForm, formatDeviceAccountInfo, updateAccountPassword } from "../device-commands";
+import { resolveAccountTargets } from "./account-targets";
+import { createAccountFromForm, formatDeviceAccountInfo, formatDeviceIdentity, updateAccountPassword } from "../device-commands";
 import {
   getTextInputValidationError,
   hasValidPasswordCharacters,
@@ -111,27 +112,9 @@ export function createAccountController(port: AccountPasswordControllerPort) {
       port.showStatus("请先选择账号", undefined, "", null, { tone: "warning", operation: "general" });
       return;
     }
-    port.write({
-      accountForm: {
-        id: account.id,
-        username: account.username,
-        password: account.password,
-        tag: account.tag,
-        notes: account.notes,
-      },
-    });
+    const { id, username, password, tag, notes } = account;
+    port.write({ accountForm: { id, username, password, tag, notes } });
     port.setActiveDialog("account");
-  }
-
-  function hasDuplicateAccountUsername(
-    accounts: DeviceAccount[],
-    username: string,
-    currentAccountUuid: string | null,
-  ) {
-    const normalizedUsername = username.trim();
-    return accounts.some((account) =>
-      account.uuid !== currentAccountUuid && account.username.trim() === normalizedUsername
-    );
   }
 
   function validateAccountForSave(
@@ -165,7 +148,7 @@ export function createAccountController(port: AccountPasswordControllerPort) {
       reportFieldError("password", PASSWORD_CHARACTER_ERROR);
       return false;
     }
-    if (hasDuplicateAccountUsername(accounts, username, currentAccountUuid)) {
+    if (accounts.some(account => account.uuid !== currentAccountUuid && account.username.trim() === username)) {
       reportFieldError("username", "当前设备下已存在同名账号");
       return false;
     }
@@ -266,21 +249,14 @@ export function createAccountController(port: AccountPasswordControllerPort) {
     const nextAccounts = currentAccount
       ? selectedAccounts.map((account) => {
           if (account.uuid !== currentAccount.uuid) return account;
-          if (account.password !== nextAccount.password) {
-            return {
-              ...updateAccountPassword(account, nextAccount.password, now, "编辑账号时修改密码"),
-              title: nextAccount.title,
-              username: nextAccount.username,
-              tag: nextAccount.tag,
-              notes: nextAccount.notes,
-            };
-          }
+          const source = account.password === nextAccount.password
+            ? account
+            : updateAccountPassword(account, nextAccount.password, now, "编辑账号时修改密码");
           return {
             ...nextAccount,
             uuid: account.uuid,
-            history: account.history,
-            updatedAt: now,
-            passwordChangedAt: account.passwordChangedAt,
+            history: source.history,
+            passwordChangedAt: source.passwordChangedAt,
           };
         })
       : [...selectedAccounts.filter((account) => !isBlankPlaceholderAccount(account)), nextAccount];
@@ -295,35 +271,6 @@ export function createAccountController(port: AccountPasswordControllerPort) {
     port.setActiveDialog(null);
     port.showStatus(currentAccount ? "账号资料已保存" : "账号已新增", undefined, "", null, { tone: "success", operation: currentAccount ? "save" : "create" });
     return true;
-  }
-
-  function resolveAccountTargets(items: VaultItem[], targets: ConfirmationAccountTarget[]) {
-    const itemsByUuid = new Map(items.map((item) => [item.uuid, item]));
-    const groups = new Map<string, {
-      item: VaultItem;
-      accountsByUuid: Map<string, DeviceAccount>;
-      selected: Set<DeviceAccount>;
-    }>();
-    const resolved = [];
-    for (const { itemUuid, accountUuid } of targets) {
-      let group = groups.get(itemUuid);
-      if (!group) {
-        const item = itemsByUuid.get(itemUuid);
-        if (!item) return null;
-        group = {
-          item,
-          accountsByUuid: new Map(getAccounts(item).map((account) => [account.uuid, account])),
-          selected: new Set(),
-        };
-        groups.set(itemUuid, group);
-      }
-      const account = group.accountsByUuid.get(accountUuid);
-      if (!account) return null;
-      if (group.selected.has(account)) continue;
-      group.selected.add(account);
-      resolved.push({ item: group.item, account });
-    }
-    return { groups, resolved };
   }
 
   async function deleteAccounts(targets: ConfirmationAccountTarget[], bulk: boolean) {
@@ -386,6 +333,14 @@ export function createAccountController(port: AccountPasswordControllerPort) {
       : [], false);
   }
 
+  function deletionImpact(accounts: DeviceAccount[]) {
+    return [
+      { label: "账号资料", value: `${accounts.length} 个` },
+      { label: "当前密码", value: `${accounts.filter(account => account.password).length} 个` },
+      { label: "密码历史记录", value: `${countAccountHistory(accounts)} 条` },
+    ];
+  }
+
   function requestBulkDelete(targets: ConfirmationAccountTarget[]) {
     const match = resolveAccountTargets(port.read().items, targets);
     if (!match?.resolved.length) {
@@ -402,14 +357,12 @@ export function createAccountController(port: AccountPasswordControllerPort) {
       target: {
         label: `${accounts.length} 个账号`,
         description: match.resolved.map(({ item, account }) =>
-          `${item.deviceType} / ${item.deviceName} · ${account.username || account.title || "未填写用户名"}`).join("、"),
-        icon: "account",
+          `${formatDeviceIdentity(item)} · ${account.username || account.title || "未填写用户名"}`).join("、"),
+        icon: accounts.length > 1 ? "accounts" : "account",
       },
       impactItems: [
         { label: "所属设备", value: `${match.groups.size} 台` },
-        { label: "账号资料", value: `${accounts.length} 个` },
-        { label: "当前密码", value: `${accounts.filter((account) => Boolean(account.password)).length} 个` },
-        { label: "密码历史记录", value: `${countAccountHistory(accounts)} 条` },
+        ...deletionImpact(accounts),
       ],
       accountTargets: match.resolved.map(({ item, account }) => ({ itemUuid: item.uuid, accountUuid: account.uuid })),
     });
@@ -452,7 +405,7 @@ export function createAccountController(port: AccountPasswordControllerPort) {
       accountTargets: changed.map(({ item, account }) => ({ itemUuid: item.uuid, accountUuid: account.uuid })),
       accountTag,
       changes: changed.map(({ item, account }) => ({
-        label: `${item.deviceType} / ${item.deviceName} · ${account.username || account.title || "未填写用户名"}`,
+        label: `${formatDeviceIdentity(item)} · ${account.username || account.title || "未填写用户名"}`,
         from: account.tag,
         to: accountTag,
       })),
@@ -491,8 +444,6 @@ export function createAccountController(port: AccountPasswordControllerPort) {
     port.setActivePopover(null);
     port.setActiveDialog(null);
     const selectedAccountCount = selectedAccountTargets.length;
-    const currentPasswordCount = selectedAccountTargets.filter((account) => Boolean(account.password)).length;
-    const historyCount = countAccountHistory(selectedAccountTargets);
     const targetLabel = selectedAccountCount > 1
       ? `${selectedAccountCount} 个账号`
       : `账号“${selectedAccountTargets[0].username || selectedAccountTargets[0].title || "当前账号"}”`;
@@ -511,11 +462,7 @@ export function createAccountController(port: AccountPasswordControllerPort) {
         description: deviceDescription,
         icon: "account",
       },
-      impactItems: [
-        { label: "账号资料", value: `${selectedAccountCount} 个` },
-        { label: "当前密码", value: `${currentPasswordCount} 个` },
-        { label: "密码历史记录", value: `${historyCount} 条` },
-      ],
+      impactItems: deletionImpact(selectedAccountTargets),
       itemUuid: state.selectedItem.uuid,
       accountUuids: selectedAccountTargets.map((account) => account.uuid),
     });

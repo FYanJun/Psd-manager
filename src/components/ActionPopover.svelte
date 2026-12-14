@@ -3,11 +3,10 @@
   import IconClipboard from "@tabler/icons-svelte/icons/clipboard";
   import IconCopy from "@tabler/icons-svelte/icons/copy";
   import IconEraser from "@tabler/icons-svelte/icons/eraser";
-  import IconDeviceDesktop from "@tabler/icons-svelte/icons/device-desktop";
+  import IconDevices from "@tabler/icons-svelte/icons/devices";
   import IconScissors from "@tabler/icons-svelte/icons/scissors";
   import IconSelectAll from "@tabler/icons-svelte/icons/select-all";
   import IconUsers from "@tabler/icons-svelte/icons/users";
-  import type { ActivePopover, DeviceType, DeviceTypeSortMode, PopoverPosition, SortMode } from "../lib/types";
   import MenuItem from "./MenuItem.svelte";
   import BusinessMenu from "./BusinessMenu.svelte";
   import EditableMenu from "./EditableMenu.svelte";
@@ -23,38 +22,6 @@
   export let model: ActionPopoverModel;
   export let actions: ActionPopoverActions;
 
-  let activePopover: ActivePopover;
-  let popoverPosition: PopoverPosition;
-  let deviceTypeSortMode: DeviceTypeSortMode;
-  let sortMode: SortMode;
-  let contextDeviceType: "全部设备" | DeviceType;
-  let selectedDeviceType: "全部设备" | DeviceType;
-  let searchQuery: string;
-  let listContextLabel: string;
-  let selectedDeviceName: string;
-  let selectedAccountLabel: string;
-  let selectedAccountHasPassword: boolean;
-  let deviceTypeOptionsLength: number;
-  let hasSelectedDevice: boolean;
-  let editableContext: ActionPopoverModel["editableContext"];
-  let setDeviceTypeSortMode: ActionPopoverActions["setDeviceTypeSortMode"];
-  let setSortMode: ActionPopoverActions["setSortMode"];
-  let selectDeviceType: ActionPopoverActions["selectDeviceType"];
-  let openEditTypeDialog: ActionPopoverActions["openEditTypeDialog"];
-  let requestDeleteDeviceType: ActionPopoverActions["requestDeleteDeviceType"];
-  let canDeleteDeviceType: ActionPopoverActions["canDeleteDeviceType"];
-  let getDeviceTypeCount: ActionPopoverActions["getDeviceTypeCount"];
-  let openAddTypeDialog: ActionPopoverActions["openAddTypeDialog"];
-  let clearSearch: ActionPopoverActions["clearSearch"];
-  let openAddDeviceDialog: ActionPopoverActions["openAddDeviceDialog"];
-  let openEditDeviceDialog: ActionPopoverActions["openEditDeviceDialog"];
-  let requestDeleteSelectedDevice: ActionPopoverActions["requestDeleteSelectedDevice"];
-  let copySelectedDeviceInfo: ActionPopoverActions["copySelectedDeviceInfo"];
-  let openPasswordDialog: ActionPopoverActions["openPasswordDialog"];
-  let copySelectedAccountInfo: ActionPopoverActions["copySelectedAccountInfo"];
-  let openEditAccountDialog: ActionPopoverActions["openEditAccountDialog"];
-  let requestDeleteSelectedAccount: ActionPopoverActions["requestDeleteSelectedAccount"];
-  let setActivePopover: ActionPopoverActions["setActivePopover"];
   function closeMenu() { setActivePopover(null); }
 
   $: ({
@@ -117,7 +84,7 @@
         <button class="menu-item" role="menuitem" on:click={() => editClearSearch()}><IconEraser size={16} aria-hidden="true" /><span>清空搜索</span></button>
       {/if}
     {:else if activePopover === "bulk-management"}
-      <MenuItem icon={IconDeviceDesktop} label="设备" disabled={!model.hasBulkDevices}
+      <MenuItem icon={IconDevices} label="设备" disabled={!model.hasBulkDevices}
         onSelect={() => { closeMenu(); actions.openBulkDevices(); }} />
       <MenuItem icon={IconUsers} label="账号" disabled={!model.hasBulkAccounts}
         onSelect={() => { closeMenu(); actions.openBulkAccountDialog(); }} />

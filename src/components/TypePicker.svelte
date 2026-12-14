@@ -1,7 +1,8 @@
 <script lang="ts">
   // 设备类型选择器，提供可搜索的候选列表和类型选择交互。
-  import DeviceTypeIcon from "./DeviceTypeIcon.svelte";
+  import { getDefaultDeviceTypeIconText } from "../lib/device-type-initial";
   import IconCheck from "@tabler/icons-svelte/icons/check";
+  import IconLayoutGrid from "@tabler/icons-svelte/icons/layout-grid";
   import IconSelector from "@tabler/icons-svelte/icons/selector";
   import IconX from "@tabler/icons-svelte/icons/x";
   import { Combobox } from "bits-ui";
@@ -86,8 +87,12 @@
   >
     <div class="type-combo-trigger" bind:this={anchorElement} use:preferAvailableSide={{ anchor: anchorElement, preferredHeight: 220, padding: 8, offset: 8, onSide: side => { popoverSide = side; } }}>
       {#if selectedMeta}
-        <span class={`type-combo-icon ${typeColorClass(selectedMeta.color)}`} style={typeColorStyle(selectedMeta.color)}>
-          <DeviceTypeIcon preset={selectedMeta.iconPreset} text={selectedMeta.iconText} />
+        <span class={`type-combo-icon ${typeColorClass(selectedMeta.color)}`} style={typeColorStyle(selectedMeta.color)} aria-hidden="true">
+          {#if selectedMeta.label === "全部设备"}
+            <IconLayoutGrid size={16} aria-hidden="true" />
+          {:else}
+            {getDefaultDeviceTypeIconText(selectedMeta.label)}
+          {/if}
         </span>
       {/if}
       <span class="type-combo-copy type-combo-input-surface">
@@ -139,8 +144,12 @@
           {#each options as type (type.uuid)}
             <Combobox.Item class="type-combo-option" value={type.label} label={type.label}>
               {#snippet children({ selected })}
-                <span class={`type-combo-icon ${typeColorClass(type.color)}`} style={typeColorStyle(type.color)}>
-                  <DeviceTypeIcon preset={type.iconPreset} text={type.iconText} />
+                <span class={`type-combo-icon ${typeColorClass(type.color)}`} style={typeColorStyle(type.color)} aria-hidden="true">
+                  {#if type.label === "全部设备"}
+                    <IconLayoutGrid size={16} aria-hidden="true" />
+                  {:else}
+                    {getDefaultDeviceTypeIconText(type.label)}
+                  {/if}
                 </span>
                 <span class="type-combo-copy">
                   <strong>{type.label}</strong>

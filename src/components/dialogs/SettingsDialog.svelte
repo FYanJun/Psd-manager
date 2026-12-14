@@ -1,19 +1,21 @@
 <script lang="ts">
   // 设置页内容，呈现通用、安全、数据和关于分区的设置项。
+  import IconAdjustments from "@tabler/icons-svelte/icons/adjustments";
   import IconArchiveRestore from "@tabler/icons-svelte/icons/archive-restore";
-  import IconInfoSquareRounded from "@tabler/icons-svelte/icons/info-square-rounded";
   import IconCopy from "@tabler/icons-svelte/icons/copy";
   import IconCpu from "@tabler/icons-svelte/icons/cpu";
   import IconDatabase from "@tabler/icons-svelte/icons/database";
   import IconDatabaseExport from "@tabler/icons-svelte/icons/database-export";
-  import IconDownload from "@tabler/icons-svelte/icons/download";
+  import IconFileExport from "@tabler/icons-svelte/icons/file-export";
+  import IconFileImport from "@tabler/icons-svelte/icons/file-import";
   import IconFolderOpen from "@tabler/icons-svelte/icons/folder-open";
+  import IconInfoSquareRounded from "@tabler/icons-svelte/icons/info-square-rounded";
+  import IconKey from "@tabler/icons-svelte/icons/key";
   import IconLock from "@tabler/icons-svelte/icons/lock";
-  import IconPalette from "@tabler/icons-svelte/icons/palette";
+  import IconLockOpen from "@tabler/icons-svelte/icons/lock-open";
   import IconRestore from "@tabler/icons-svelte/icons/restore";
   import IconShieldCheck from "@tabler/icons-svelte/icons/shield-check";
   import IconStack2 from "@tabler/icons-svelte/icons/stack-2";
-  import IconUpload from "@tabler/icons-svelte/icons/upload";
   import appIconUrl from "../../../src-tauri/icons/app-icon.svg";
   import NumberStepper from "../NumberStepper.svelte";
   import SettingsSwitch from "../settings/SettingsSwitch.svelte";
@@ -33,7 +35,7 @@
   const autoLockValue = $derived(autoLockDraft ?? view.autoLockMinutes);
   const autoLockStepValue = $derived(Math.min(autoLockMax, Math.max(autoLockMin, Math.round(Number(autoLockValue)))));
   const sections = [
-    { key: "interface", label: "通用", icon: IconPalette },
+    { key: "interface", label: "通用", icon: IconAdjustments },
     { key: "data", label: "数据", icon: IconDatabase },
     { key: "security", label: "安全", icon: IconShieldCheck },
     { key: "about", label: "关于", icon: IconInfoSquareRounded },
@@ -95,7 +97,7 @@
     {#if view.activeSection === "interface"}
       <div class="settings-field"><strong>主题</strong><SegmentedControl value={view.theme} options={themeOptions} ariaLabel="主题" onChange={(value) => actions.setTheme(value as ThemePreference)} /></div>
       <SettingsSwitch
-        label="登录后在托盘启动"
+        label="开机启动"
         description={view.autostartAvailable ? undefined : view.environmentStatus === "preview" ? "仅桌面版支持" : "当前无法设置"}
         checked={view.startOnBoot}
         disabled={!view.autostartAvailable || view.autostartUpdating}
@@ -122,9 +124,9 @@
       {/if}
       {#if view.startupLock}
         <div class="settings-action-list settings-security-actions">
-          <SettingsActionRow icon={IconShieldCheck} label="修改启动密码" onSelect={() => actions.openVaultPasswordDialog("change")} />
+          <SettingsActionRow icon={IconKey} label="修改启动密码" onSelect={() => actions.openVaultPasswordDialog("change")} />
           <SettingsActionRow icon={IconLock} label="立即锁定" onSelect={() => actions.lockNow()} />
-          <SettingsActionRow icon={IconShieldCheck} label="关闭启动密码" onSelect={() => actions.openVaultPasswordDialog("disable")} />
+          <SettingsActionRow icon={IconLockOpen} label="关闭启动密码" onSelect={() => actions.openVaultPasswordDialog("disable")} />
         </div>
         <p class="settings-security-warning">忘记主密码后，可用恢复文件或密钥重置。</p>
       {/if}
@@ -135,9 +137,9 @@
         <SettingsActionRow icon={IconArchiveRestore} label="从加密备份恢复" disabled={!pathsAvailable} onSelect={() => actions.openEncryptedBackup("restore")} />
       </div>
       <div class="settings-action-list" role="group" aria-label="快照和配置">
+        <SettingsActionRow icon={IconFileExport} label="导出配置" onSelect={actions.openExportConfigDialog} />
+        <SettingsActionRow icon={IconFileImport} label="导入配置" onSelect={actions.chooseConfigFile} />
         <SettingsActionRow icon={IconStack2} label="数据快照" onSelect={actions.openSnapshotsDialog} />
-        <SettingsActionRow icon={IconDownload} label="导出配置" onSelect={actions.openExportConfigDialog} />
-        <SettingsActionRow icon={IconUpload} label="导入配置" onSelect={actions.chooseConfigFile} />
       </div>
     {:else if view.activeSection === "about"}
       <div class="settings-about-hero">
@@ -179,10 +181,10 @@
 
 <style>
   .settings-layout { display: grid; grid-template-columns: 172px minmax(0, 1fr); min-height: 0; height: 100%; overflow: hidden; background: var(--surface-canvas); }
-  .settings-nav { display: grid; align-content: start; gap: 4px; padding: 20px 12px; border-right: 1px solid var(--border); background: var(--surface-muted); }
-  .settings-nav button { display: flex; align-items: center; gap: 9px; min-height: 40px; border-radius: var(--radius-md); padding: 0 11px; color: var(--text-secondary); font-size: var(--font-size-13); font-weight: var(--weight-medium); text-align: left; transition: background 120ms ease, color 120ms ease; }
+  .settings-nav { display: grid; align-content: start; gap: 4px; padding: 20px 12px; border-right: 1px solid var(--divider); background: var(--sidebar); }
+  .settings-nav button { display: flex; align-items: center; gap: 10px; min-height: 40px; border-radius: var(--radius-md); padding: 0 12px; color: var(--app-text); font-size: var(--type-control); font-weight: var(--weight-medium); text-align: left; transition: background 120ms ease, color 120ms ease; }
   .settings-nav button:hover { color: var(--text-strong); background: var(--control-hover); }
-  .settings-nav button.active { color: var(--text-strong); background: var(--selected); }
+  .settings-nav button.active { color: var(--selection-text); background: var(--selected); }
   .settings-content { display: grid; align-content: start; gap: 0; min-width: 0; overflow: auto; margin: var(--panel-gap); padding: var(--panel-padding); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
   .settings-content > * { width: 100%; }
   .settings-content > .settings-field { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--border); }
@@ -217,7 +219,7 @@
   .settings-path-button:hover:not(:disabled) { background: var(--control-hover); border-color: color-mix(in srgb, var(--blue) 40%, var(--field-border)); }
   .settings-path-button:disabled { cursor: not-allowed; opacity: .45; }
   .settings-path-button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-  .settings-footer { display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding: 16px 24px; background: var(--surface-muted); border-top: 1px solid var(--border); color: var(--muted); font-size: var(--font-size-12); }
+  .settings-footer { display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding: 16px 24px; background: var(--surface-elevated); border-top: 1px solid var(--divider); color: var(--muted); font-size: var(--font-size-12); }
   .settings-footer .settings-reset { margin-right: auto; }
   @media (max-width: 680px) {
     .settings-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }

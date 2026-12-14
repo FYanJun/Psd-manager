@@ -1,5 +1,6 @@
 // 读写 JSON 配置，并校验 JSON 与 YAML 共用的结构。
 
+import { getDefaultDeviceTypeIconText } from "../device-type-initial";
 import { APP_TITLE, DEFAULT_ACCOUNT_TAG, DEVICE_IP_ADDRESS_LABEL } from "../constants";
 import type { ConfigData, DeviceAccount, PasswordHistory, VaultItem } from "../types";
 import { getAccounts, iconClassForColor } from "../vault";
@@ -65,7 +66,6 @@ export function createJsonConfigPayload(config: ConfigData) {
       设备类型UUID: type.uuid,
       设备类型: type.label,
       图标文字: type.iconText,
-      ...(type.iconPreset ? { 预设图标: type.iconPreset } : {}),
       颜色: type.color,
       设备: items.map((item) => createJsonDeviceRecord(item, type.iconText)),
     })),
@@ -99,7 +99,7 @@ export function parseStructuredConfigPayload(parsed: Record<string, unknown>): C
     const typeRecord = type as Record<string, unknown>;
     const typeLabel = readString(typeRecord["设备类型"]).trim();
     const typeUuid = readString(typeRecord["设备类型UUID"]).trim();
-    const typeIconText = readString(typeRecord["图标文字"], typeLabel.slice(0, 1)).trim() || typeLabel.slice(0, 1);
+    const typeIconText = readString(typeRecord["图标文字"]).trim() || getDefaultDeviceTypeIconText(typeLabel);
     const typeIconClass = iconClassForColor(readString(typeRecord["颜色"], "blue"));
     const rawItems = Array.isArray(typeRecord["设备"]) ? typeRecord["设备"] : [];
     return rawItems.map((item, itemIndex) => createImportedDeviceFromChineseRecord(

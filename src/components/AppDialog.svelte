@@ -110,7 +110,6 @@
         <PasswordDialog
           bind:passwordForm
           selectedItem={view.selectedItem}
-          typeIconPreset={view.selectedTypeIconPreset}
           revealResetToken={view.revealResetToken}
           closeOverlays={actions.closeOverlays}
           openGeneratorPanel={actions.openGeneratorPanel}

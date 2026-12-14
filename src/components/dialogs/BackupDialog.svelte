@@ -68,7 +68,7 @@
   form { display: grid; gap: 16px; }
   .backup-field { display: grid; gap: 8px; color: var(--text-strong); font-size: var(--font-size-13); font-weight: var(--weight-semibold); }
   .backup-field small { color: var(--text-secondary); font-weight: 400; }
-  .backup-field :global(input) { width: 100%; min-height: 42px; border: 1px solid var(--field-border); border-radius: 8px; padding: 0 11px; color: var(--app-text); background: var(--field); }
+  .backup-field :global(input) { width: 100%; min-height: 42px; border: 1px solid var(--field-border); border-radius: var(--radius-control); padding: 0 11px; color: var(--app-text); background: var(--field); }
   .backup-field :global(input:focus-visible) { outline: 2px solid var(--accent-focus); outline-offset: 2px; }
   .backup-hint, .backup-result, .backup-file { margin: 0; color: var(--text-secondary); font-size: var(--font-size-13); line-height: 1.6; overflow-wrap: anywhere; }
   .backup-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; }

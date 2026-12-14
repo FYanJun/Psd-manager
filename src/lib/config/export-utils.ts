@@ -1,5 +1,6 @@
 // 为配置导出统一整理设备类型分组和设备顺序。
 
+import { getDefaultDeviceTypeIconText } from "../device-type-initial";
 import type { ConfigData, DeviceTypeMeta, VaultItem } from "../types";
 import { compareText } from "./shared";
 import { createUuid, isUuid } from "../uuid";
@@ -23,7 +24,7 @@ export function buildDeviceTypeGroups(config: ConfigData) {
     typeMap.set(label, {
       uuid: isUuid(item.deviceTypeUuid) ? item.deviceTypeUuid : createUuid(),
       label,
-      iconText: item.iconText?.trim() || label.slice(0, 1),
+      iconText: item.iconText?.trim() || getDefaultDeviceTypeIconText(label),
       color: "cyan",
     });
   });

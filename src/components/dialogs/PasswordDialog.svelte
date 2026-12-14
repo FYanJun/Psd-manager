@@ -2,8 +2,7 @@
   // 设备账号改密表单，展示选定目标并收集新密码和更新原因。
   import IconWand from "@tabler/icons-svelte/icons/wand";
   import ClearableInput from "../ClearableInput.svelte";
-  import DeviceTypeIcon from "../DeviceTypeIcon.svelte";
-  import type { DeviceTypeIconPreset } from "../../lib/device-type-icon-presets";
+  import { getDefaultDeviceTypeIconText } from "../../lib/device-type-initial";
   import { formatAccountTag } from "../../lib/vault";
   import {
     INPUT_LIMITS,
@@ -15,7 +14,6 @@
 
   export let passwordForm: PasswordUpdateForm;
   export let selectedItem: VaultItem;
-  export let typeIconPreset: DeviceTypeIconPreset | undefined = undefined;
   export let revealResetToken = 0;
   export let closeOverlays: () => void;
   export let openGeneratorPanel: (target?: "current-account" | "bulk-password" | null) => void;
@@ -28,8 +26,8 @@
 
 <div class="form-grid">
   <section class="password-target-card wide-field" aria-label="当前更新账号">
-    <span class={`type-icon ${selectedItem.iconClass}`} style={iconColorStyle(selectedItem.iconClass)}>
-      <DeviceTypeIcon preset={typeIconPreset} text={selectedItem.iconText} />
+    <span class={`type-icon ${selectedItem.iconClass}`} style={iconColorStyle(selectedItem.iconClass)} aria-hidden="true">
+      {getDefaultDeviceTypeIconText(selectedItem.deviceType)}
     </span>
     <div>
       <strong>{singleTarget ? singleTarget.username || singleTarget.title || "未填写用户名" : targets.length > 1 ? `已选择 ${targets.length} 个账号` : "改密目标已变化"}</strong>

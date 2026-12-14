@@ -4,14 +4,14 @@
   import IconKey from "@tabler/icons-svelte/icons/key";
   import IconPencil from "@tabler/icons-svelte/icons/pencil";
   import IconZoomCancel from "@tabler/icons-svelte/icons/zoom-cancel";
-  import IconServer from "@tabler/icons-svelte/icons/server";
+  import IconDevices from "@tabler/icons-svelte/icons/devices";
+  import IconUsers from "@tabler/icons-svelte/icons/users";
   import AccountDetail from "./device-detail/AccountDetail.svelte";
   import AccountList from "./device-detail/AccountList.svelte";
   import DeviceInfoCard from "./device-detail/DeviceInfoCard.svelte";
-  import DeviceTypeIcon from "./DeviceTypeIcon.svelte";
-  import type { DeviceAccount, PasswordHistory, VaultItem } from "../lib/types";
+  import { getDefaultDeviceTypeIconText } from "../lib/device-type-initial";
   import type { DeviceDetailActions, DeviceDetailModel } from "../lib/view-models";
-  import { iconColorStyle } from "../lib/color";
+  import { iconColorStyle, typeColorClass, typeColorStyle } from "../lib/color";
   import { Tabs } from "bits-ui";
 
   export let passwordVisible = false;
@@ -62,41 +62,8 @@
     };
   }
 
-  let hasSelectedDevice: boolean;
-  let hasDevices: boolean;
-  let hasDeviceTypes: boolean;
-  let searchQuery: string;
-  let selectedItem: VaultItem;
-  let selectedAccounts: DeviceAccount[];
-  let selectedAccount: DeviceAccount;
-  let selectedAccountIds: number[];
-  let selectedAccountTargetCount: number;
   $: editAccountLabel = selectedAccountTargetCount === 1 ? "编辑账号"
     : selectedAccountTargetCount > 1 ? "编辑账号前请只选择一个账号" : "请先新增账号";
-  let copyableAccountTargetCount: number;
-  let canDeleteSelectedAccountTargets: boolean;
-  let sortedHistory: PasswordHistory[];
-  let historySortDesc: boolean;
-  let visibleHistoryIds: number[];
-  let passwordStrength: string;
-  let openDetailBlankContextMenu: DeviceDetailActions["openDetailBlankContextMenu"];
-  let openAccountContextMenu: DeviceDetailActions["openAccountContextMenu"];
-  let openAddAccountDialog: DeviceDetailActions["openAddAccountDialog"];
-  let openPasswordDialog: DeviceDetailActions["openPasswordDialog"];
-  let copySelectedAccountInfo: DeviceDetailActions["copySelectedAccountInfo"];
-  let openEditAccountDialog: DeviceDetailActions["openEditAccountDialog"];
-  let requestDeleteSelectedAccount: DeviceDetailActions["requestDeleteSelectedAccount"];
-  let copyText: DeviceDetailActions["copyText"];
-  let selectAccount: DeviceDetailActions["selectAccount"];
-  let toggleAccountBatchSelection: DeviceDetailActions["toggleAccountBatchSelection"];
-  let selectAllCurrentAccounts: DeviceDetailActions["selectAllCurrentAccounts"];
-  let clearAccountBatchSelection: DeviceDetailActions["clearAccountBatchSelection"];
-  let maskPassword: DeviceDetailActions["maskPassword"];
-  let toggleHistoryPassword: DeviceDetailActions["toggleHistoryPassword"];
-  let requestRestoreHistoryPassword: DeviceDetailActions["requestRestoreHistoryPassword"];
-  let toggleHistorySort: DeviceDetailActions["toggleHistorySort"];
-  let clearSearch: DeviceDetailActions["clearSearch"];
-  let openAddDeviceDialog: DeviceDetailActions["openAddDeviceDialog"];
 
   $: ({ hasSelectedDevice, hasDevices, hasDeviceTypes, searchQuery, selectedItem, selectedAccounts, selectedAccount,
     selectedAccountIds, selectedAccountTargetCount, copyableAccountTargetCount,
@@ -114,8 +81,8 @@
   {#if hasSelectedDevice}
     <div class="detail-topline" use:fitDetailActions>
       <div class="detail-header-identity">
-        <span class={`detail-icon ${selectedItem.iconClass}`} style={iconColorStyle(selectedItem.iconClass)}>
-          <DeviceTypeIcon preset={model.selectedTypeIconPreset} text={selectedItem.iconText} />
+        <span class={`detail-icon ${selectedItem.iconClass}`} style={iconColorStyle(selectedItem.iconClass)} aria-hidden="true">
+          {getDefaultDeviceTypeIconText(selectedItem.deviceType)}
         </span>
         <div class="detail-header-copy">
           <h1>{selectedItem.deviceName}</h1>
@@ -127,7 +94,11 @@
       </div>
       <div class="detail-actions">
         <button class="tool-button update-password-action" aria-label={selectedAccountTargetCount > 0 ? "更新密码" : "请先新增账号"} data-tooltip-reason="true" data-tooltip={selectedAccountTargetCount > 0 ? "更新密码" : "请先新增账号"} disabled={selectedAccountTargetCount === 0} on:click={() => openPasswordDialog()}>
-          <IconKey size={19} aria-hidden="true" />
+          {#if selectedAccountTargetCount > 1}
+            <IconUsers size={19} aria-hidden="true" />
+          {:else}
+            <IconKey size={19} aria-hidden="true" />
+          {/if}
           <span>{selectedAccountTargetCount > 1 ? `更新 ${selectedAccountTargetCount} 个` : "更新密码"}</span>
         </button>
         <button class="tool-button detail-copy-action" aria-label={copyableAccountTargetCount > 0 ? "复制账号密码" : selectedAccountTargetCount > 0 ? "所选账号未设置密码" : "请先新增账号"} data-tooltip-reason="true" data-tooltip={copyableAccountTargetCount > 0 ? "复制账号密码" : selectedAccountTargetCount > 0 ? "所选账号未设置密码" : "请先新增账号"} disabled={copyableAccountTargetCount === 0} on:click={() => copySelectedAccountInfo()}>
@@ -176,12 +147,15 @@
     </Tabs.Root>
   {:else}
     {@const hasSearch = Boolean(searchQuery.trim())}
+    {@const emptyType = hasSearch ? undefined : model.activeType}
     <div class="detail-empty-state">
-      <span class="empty-state-icon" aria-hidden="true">
+      <span class={emptyType ? `empty-state-icon empty-type-icon ${typeColorClass(emptyType.color)}` : "empty-state-icon"} style={emptyType ? typeColorStyle(emptyType.color) : undefined} aria-hidden="true">
         {#if hasSearch}
           <IconZoomCancel size={34} aria-hidden="true" />
+        {:else if emptyType}
+          {getDefaultDeviceTypeIconText(emptyType.label)}
         {:else}
-          <IconServer size={34} aria-hidden="true" />
+          <IconDevices size={34} aria-hidden="true" />
         {/if}
       </span>
       {#if hasSearch}

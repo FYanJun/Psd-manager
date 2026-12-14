@@ -83,7 +83,7 @@
   .vault-password-body { display: grid; align-content: start; gap: 14px; min-width: 0; min-height: 0; overflow: auto; padding: 20px; }
   .vault-password-detail { margin: 0; color: var(--text-secondary); font-size: var(--font-size-13); line-height: 1.55; }
   .vault-password-field { display: grid; gap: 7px; color: var(--text-strong); font-size: var(--font-size-13); font-weight: var(--weight-bold); }
-  .vault-password-body :global(.clearable-input) :global(input) { width: 100%; min-height: 42px; border: 1px solid var(--field-border); border-radius: 8px; padding: 0 11px; outline: 0; color: var(--app-text); background: var(--field); transition: border-color 120ms ease, box-shadow 120ms ease, background 120ms ease; }
+  .vault-password-body :global(.clearable-input) :global(input) { width: 100%; min-height: 42px; border: 1px solid var(--field-border); border-radius: var(--radius-control); padding: 0 11px; outline: 0; color: var(--app-text); background: var(--field); transition: border-color 120ms ease, box-shadow 120ms ease, background 120ms ease; }
   .vault-password-body :global(.clearable-input) :global(input:focus) { border-color: var(--blue); }
   .vault-password-field small { color: var(--text-secondary); font-weight: 400; }
   .vault-password-error { margin: 0; color: var(--danger-panel-text); font-size: var(--font-size-12); line-height: 1.5; }

@@ -6,7 +6,7 @@
   import type { FormValidationFeedback } from "../../lib/form-validation";
   import ClearableInput from "../ClearableInput.svelte";
   import ClearableTextarea from "../ClearableTextarea.svelte";
-  import DeviceTypeIcon from "../DeviceTypeIcon.svelte";
+  import { getDefaultDeviceTypeIconText } from "../../lib/device-type-initial";
   import TypePicker from "../TypePicker.svelte";
   import {
     INPUT_LIMITS,
@@ -69,8 +69,8 @@
     {#if deviceForm.id}
       <strong class="type-readonly-value" aria-readonly="true">
         {#if selectedDeviceFormTypeMeta}
-          <span class={`type-combo-icon ${typeColorClass(selectedDeviceFormTypeMeta.color)}`} style={typeColorStyle(selectedDeviceFormTypeMeta.color)}>
-            <DeviceTypeIcon preset={selectedDeviceFormTypeMeta.iconPreset} text={selectedDeviceFormTypeMeta.iconText} />
+          <span class={`type-combo-icon ${typeColorClass(selectedDeviceFormTypeMeta.color)}`} style={typeColorStyle(selectedDeviceFormTypeMeta.color)} aria-hidden="true">
+            {getDefaultDeviceTypeIconText(selectedDeviceFormTypeMeta.label)}
           </span>
         {/if}
         <span>{selectedDeviceFormTypeMeta?.label || deviceForm.deviceType || "未设置"}</span>

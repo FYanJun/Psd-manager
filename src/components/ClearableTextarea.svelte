@@ -102,7 +102,7 @@
     isolation: isolate;
     min-width: 0;
     width: 100%;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     background: var(--field);
   }
 

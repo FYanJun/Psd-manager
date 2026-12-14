@@ -1,6 +1,5 @@
 // 定义设备、账号、资产库、偏好和界面操作的共享类型。
 
-import type { DeviceTypeIconPreset } from "./device-type-icon-presets";
 
 export type DeviceType = string;
 export type ConfigImportMode = "replace" | "add-missing";
@@ -9,7 +8,7 @@ export type ConfirmationChange = { label: string; from: string; to: string };
 export type ConfirmationTarget = {
   label: string;
   description: string;
-  icon: "device" | "device-type" | "account";
+  icon: "devices" | "account" | "accounts" | { deviceType: string; iconClass: string };
 };
 export type ConfirmationAccountTarget = { itemUuid: string; accountUuid: string };
 export type SortMode = "updatedDesc" | "nameAsc" | "typeAsc";
@@ -103,7 +102,6 @@ export type DeviceTypeMeta = {
   uuid: string;
   label: string;
   iconText: string;
-  iconPreset?: DeviceTypeIconPreset;
   color: string;
 };
 
@@ -172,7 +170,6 @@ export type TypeForm = {
   originalUuid: string | null;
   originalLabel: string | null;
   label: string;
-  iconPreset?: DeviceTypeIconPreset;
   color: string;
 };
 

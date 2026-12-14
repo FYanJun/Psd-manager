@@ -1,12 +1,13 @@
 <script lang="ts">
   // 设备分类侧栏，展示各类设备数量并提供切换和分类管理入口。
   import IconArrowsSort from "@tabler/icons-svelte/icons/arrows-sort";
+  import IconLayoutGrid from "@tabler/icons-svelte/icons/layout-grid";
   import IconLayoutSidebarLeftCollapse from "@tabler/icons-svelte/icons/layout-sidebar-left-collapse";
   import IconLayoutSidebarLeftExpand from "@tabler/icons-svelte/icons/layout-sidebar-left-expand";
   import IconPencil from "@tabler/icons-svelte/icons/pencil";
   import IconPlus from "@tabler/icons-svelte/icons/plus";
   import IconTrash from "@tabler/icons-svelte/icons/trash";
-  import DeviceTypeIcon from "./DeviceTypeIcon.svelte";
+  import { getDefaultDeviceTypeIconText } from "../lib/device-type-initial";
   import type { DeviceType, DeviceTypeMeta } from "../lib/types";
   import { typeColorClass, typeColorStyle } from "../lib/color";
 
@@ -77,8 +78,12 @@
         on:click={() => selectDeviceType(type.label)}
         on:contextmenu={(event) => openTypeContextMenu(type.label, event)}
       >
-        <span class={`type-icon ${typeColorClass(type.color)}`} style={typeColorStyle(type.color)}>
-          <DeviceTypeIcon preset={type.iconPreset} text={type.iconText} />
+        <span class={`type-icon ${typeColorClass(type.color)}`} style={typeColorStyle(type.color)} aria-hidden="true">
+          {#if type.label === "全部设备"}
+            <IconLayoutGrid size="80%" stroke={1.75} aria-hidden="true" />
+          {:else}
+            {getDefaultDeviceTypeIconText(type.label)}
+          {/if}
         </span>
         <span class="type-copy">
           <strong>{type.label}</strong>

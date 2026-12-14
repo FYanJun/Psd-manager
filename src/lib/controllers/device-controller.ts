@@ -1,9 +1,10 @@
 // 负责设备增删改、表单校验和批量编辑。
 
+import { getDefaultDeviceTypeIconText } from "../device-type-initial";
 import type { StatusOperation, StatusReporter } from "../status-presentation";
 import type { ReportFormValidationError } from "../form-validation";
 import { formatDateTime } from "../utils";
-import { bulkDeviceEditFields } from "../device-commands";
+import { bulkDeviceEditFields, formatDeviceIdentity } from "../device-commands";
 import {
   DEVICE_IP_ADDRESS_ERROR,
   getDeviceConnectionIssue,
@@ -219,23 +220,34 @@ export function createDeviceController(port: DeviceControllerPort) {
     return changes;
   }
 
-  function save() {
-    const state = port.read();
-    const form = { ...state.deviceForm };
-    const typeMeta = validateDeviceForSave(form);
-    if (!typeMeta) return;
+  type SaveTarget = Pick<PendingConfirmation, "itemUuid" | "deviceDraft">;
 
-    if (form.id) {
-      const currentItem = state.items.find((item) => item.id === form.id);
-      if (!currentItem) {
-        port.showStatus("保存失败：待修改的设备已不存在", 5000, "", null, { tone: "error", operation: "save" });
-        return;
-      }
-      const changes = getDeviceChanges(currentItem, form);
-      if (changes.length === 0) {
-        port.showStatus("设备没有可保存的修改", undefined, "", null, { tone: "info", operation: "save" });
-        return;
-      }
+  function save() {
+    saveDevice("request");
+  }
+
+  function executeSaveDevice(target?: SaveTarget) {
+    return saveDevice("execute", target);
+  }
+
+  function saveDevice(phase: "request" | "execute", target?: SaveTarget) {
+    const state = port.read();
+    const form = { ...(target?.deviceDraft ?? state.deviceForm) };
+    const typeMeta = validateDeviceForSave(form);
+    if (!typeMeta) return false;
+    const currentItem = form.id
+      ? state.items.find(item => target?.itemUuid ? item.uuid === target.itemUuid : item.id === form.id)
+      : undefined;
+    if (form.id && !currentItem) {
+      port.showStatus("保存失败：待修改的设备已不存在", 5000, "", null, { tone: "error", operation: "save" });
+      return false;
+    }
+    const changes = currentItem ? getDeviceChanges(currentItem, form) : [];
+    if (currentItem && !changes.length) {
+      port.showStatus("设备没有可保存的修改", undefined, "", null, { tone: "info", operation: "save" });
+      return false;
+    }
+    if (currentItem && phase === "request") {
       port.write({ activePopover: null });
       port.setPendingConfirmation({
         action: "save-device",
@@ -248,50 +260,26 @@ export function createDeviceController(port: DeviceControllerPort) {
         itemUuid: currentItem.uuid,
         deviceDraft: { ...form, ...getDeviceMetadata(form) },
       });
-      return;
-    }
-
-    executeSaveDevice({ deviceDraft: form });
-  }
-
-  function executeSaveDevice(
-    target?: Pick<PendingConfirmation, "itemUuid" | "deviceDraft">,
-  ) {
-    const state = port.read();
-    const form = target?.deviceDraft ? { ...target.deviceDraft } : { ...state.deviceForm };
-    const typeMeta = validateDeviceForSave(form);
-    if (!typeMeta) return false;
-    const currentItem = form.id
-      ? target?.itemUuid
-        ? state.items.find((item) => item.uuid === target.itemUuid)
-        : state.items.find((item) => item.id === form.id)
-      : undefined;
-    if (form.id && !currentItem) {
-      port.showStatus("保存失败：待修改的设备已不存在", 5000, "", null, { tone: "error", operation: "save" });
       return false;
     }
 
+    const deviceType = form.deviceType.trim();
+    const fields = {
+      deviceName: form.deviceName.trim(),
+      deviceType,
+      deviceTypeUuid: typeMeta.uuid,
+      assetCode: form.assetCode.trim(),
+      ...getDeviceMetadata(form),
+      location: form.location.trim(),
+      ipAddress: form.ipAddress.trim(),
+      iconText: getDefaultDeviceTypeIconText(typeMeta.label),
+      iconClass: port.iconClassForType(deviceType),
+      updatedAt: formatDateTime(new Date()),
+      notes: form.notes.trim(),
+    };
     if (currentItem) {
-      if (getDeviceChanges(currentItem, form).length === 0) {
-        port.showStatus("设备没有可保存的修改", undefined, "", null, { tone: "info", operation: "save" });
-        return false;
-      }
-      const updatedAt = formatDateTime(new Date());
       const nextItems = state.items.map((item) => item.uuid === currentItem.uuid
-        ? syncItemWithAccounts({
-            ...item,
-            deviceName: form.deviceName.trim(),
-            deviceType: form.deviceType.trim(),
-            deviceTypeUuid: typeMeta.uuid,
-            assetCode: form.assetCode.trim(),
-            ...getDeviceMetadata(form),
-            location: form.location.trim(),
-            ipAddress: form.ipAddress.trim(),
-            iconText: typeMeta.iconText,
-            iconClass: port.iconClassForType(form.deviceType.trim()),
-            notes: form.notes.trim(),
-            updatedAt,
-          }, getAccounts(item))
+        ? syncItemWithAccounts({ ...item, ...fields }, getAccounts(item))
         : item);
       port.write({
         items: nextItems,
@@ -306,21 +294,11 @@ export function createDeviceController(port: DeviceControllerPort) {
     const nextItem: VaultItem = {
       uuid: createUuid(),
       id: Math.max(0, ...state.items.map((item) => item.id)) + 1,
-      title: form.deviceName.trim(),
-      deviceName: form.deviceName.trim(),
-      deviceType: form.deviceType.trim(),
-      deviceTypeUuid: typeMeta.uuid,
-      assetCode: form.assetCode.trim(),
-      ...getDeviceMetadata(form),
-      location: form.location.trim(),
+      ...fields,
+      title: fields.deviceName,
       username: "",
       password: "",
-      ipAddress: form.ipAddress.trim(),
-      tag: form.deviceType.trim(),
-      iconText: typeMeta.iconText,
-      iconClass: port.iconClassForType(form.deviceType.trim()),
-      updatedAt: formatDateTime(new Date()),
-      notes: form.notes.trim(),
+      tag: deviceType,
       history: [],
       accounts: [],
     };
@@ -367,7 +345,7 @@ export function createDeviceController(port: DeviceControllerPort) {
         confirmLabel: "保存修改",
         bulkDeviceEdit: { ...edit, itemUuids: changed.map(item => item.uuid) },
         changes: changed.map(item => ({
-          label: `${item.deviceType} / ${item.deviceName}`,
+          label: formatDeviceIdentity(item),
           from: item[field] ?? "",
           to: edit.value,
         })),
@@ -457,6 +435,14 @@ export function createDeviceController(port: DeviceControllerPort) {
     return deleteDevices(new Set(target.itemUuid ? [target.itemUuid] : []), false);
   }
 
+  function deletionImpact(deviceCount: number, accounts: DeviceAccount[]) {
+    return [
+      { label: "设备资料", value: `${deviceCount} 台` },
+      { label: "账号及当前密码", value: `${accounts.length} 个` },
+      { label: "密码历史记录", value: `${countAccountHistory(accounts)} 条` },
+    ];
+  }
+
   function requestBulkDelete(itemUuids: string[]) {
     const keys = new Set(itemUuids);
     const targets = getDeleteTargets(port.read().items, keys);
@@ -473,14 +459,10 @@ export function createDeviceController(port: DeviceControllerPort) {
       confirmLabel: "删除设备",
       target: {
         label: `${targets.length} 台设备`,
-        description: targets.map((item) => `${item.deviceType} / ${item.deviceName}`).join("、"),
-        icon: "device",
+        description: targets.map((item) => formatDeviceIdentity(item)).join("、"),
+        icon: "devices",
       },
-      impactItems: [
-        { label: "设备资料", value: `${targets.length} 台` },
-        { label: "账号及当前密码", value: `${accounts.length} 个` },
-        { label: "密码历史记录", value: `${countAccountHistory(accounts)} 条` },
-      ],
+      impactItems: deletionImpact(targets.length, accounts),
       itemUuids: [...keys],
     });
     return true;
@@ -493,12 +475,8 @@ export function createDeviceController(port: DeviceControllerPort) {
   function requestDeleteSelected() {
     const state = port.read();
     if (!state.selectedItem.id) return;
-    const historyCount = countAccountHistory(state.selectedAccounts);
-    const deviceDescription = [
-      state.selectedItem.deviceType,
-      state.selectedItem.location,
-      state.selectedItem.ipAddress,
-    ].filter(Boolean).join(" · ") || "设备信息未设置";
+    const { deviceType, location, ipAddress } = state.selectedItem;
+    const deviceDescription = [deviceType, location, ipAddress].filter(Boolean).join(" · ") || "设备信息未设置";
     port.write({ activePopover: null, activeDialog: null });
     port.setPendingConfirmation({
       action: "delete-device",
@@ -509,13 +487,9 @@ export function createDeviceController(port: DeviceControllerPort) {
       target: {
         label: state.selectedItem.deviceName,
         description: deviceDescription,
-        icon: "device",
+        icon: { deviceType, iconClass: state.selectedItem.iconClass },
       },
-      impactItems: [
-        { label: "设备资料", value: "1 台" },
-        { label: "账号及当前密码", value: `${state.selectedAccounts.length} 个` },
-        { label: "密码历史记录", value: `${historyCount} 条` },
-      ],
+      impactItems: deletionImpact(1, state.selectedAccounts),
       itemUuid: state.selectedItem.uuid,
     });
   }

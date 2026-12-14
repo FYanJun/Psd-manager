@@ -103,7 +103,6 @@ function typeMap(types: DeviceTypeMeta[], items: VaultItem[]) {
   types.forEach((type) => map.set(type.uuid, JSON.stringify({
     label: type.label,
     iconText: type.iconText,
-    iconPreset: type.iconPreset,
     color: type.color,
   })));
   items.forEach((item) => {

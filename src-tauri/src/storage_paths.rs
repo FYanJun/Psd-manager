@@ -138,31 +138,18 @@ pub(crate) fn app_settings_path(app: &AppHandle) -> Result<PathBuf, String> {
 #[cfg(test)]
 mod settings_migration_tests {
     use super::*;
-    struct Scratch(PathBuf);
-    impl Scratch {
-        fn new() -> Self {
-            let path = std::env::temp_dir().join(format!(
-                "psd-migrate-{}-{}",
-                std::process::id(),
-                std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .unwrap()
-                    .as_nanos()
-            ));
-            fs::create_dir(&path).unwrap();
-            fs::create_dir(path.join("data")).unwrap();
-            fs::create_dir(path.join("config")).unwrap();
-            Self(path)
-        }
+    use crate::test_support::Scratch;
+
+    fn migration_dir() -> Scratch {
+        let dir = Scratch::new();
+        fs::create_dir(dir.0.join("data")).unwrap();
+        fs::create_dir(dir.0.join("config")).unwrap();
+        dir
     }
-    impl Drop for Scratch {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
+
     #[test]
     fn migration_moves_only_settings_family_and_is_repeatable() {
-        let dir = Scratch::new();
+        let dir = migration_dir();
         let data = dir.0.join("data");
         let config = dir.0.join("config");
         for name in [
@@ -188,7 +175,7 @@ mod settings_migration_tests {
     }
     #[test]
     fn vault_directory_creation_does_not_run_settings_migration() {
-        let dir = Scratch::new();
+        let dir = migration_dir();
         let data = dir.0.join("data");
         let config = dir.0.join("config");
         fs::write(data.join("settings.json"), "old").unwrap();
@@ -209,7 +196,7 @@ mod settings_migration_tests {
     }
     #[test]
     fn conflict_preflight_preserves_all_old_and_new_files() {
-        let dir = Scratch::new();
+        let dir = migration_dir();
         let data = dir.0.join("data");
         let config = dir.0.join("config");
         fs::write(data.join("settings.json"), "old").unwrap();

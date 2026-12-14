@@ -1,6 +1,5 @@
 // 定义页面与组件之间传递的视图数据和操作接口。
 
-import type { DeviceTypeIconPreset } from "./device-type-icon-presets";
 import type {
   ActivePopover,
   BulkPasswordMatch,
@@ -34,7 +33,6 @@ export type WorkspaceTopbarView = {
 
 export type WorkspaceDeviceListView = {
   filteredItems: VaultItem[];
-  typeIconPresets: ReadonlyMap<string, DeviceTypeIconPreset | undefined>;
   selectedId: number;
   searchQuery: string;
   hasSelectedDevice: boolean;
@@ -129,7 +127,6 @@ export type WorkspaceActions = {
 
 export type AppDialogView = {
   selectedItem: VaultItem;
-  selectedTypeIconPreset?: DeviceTypeIconPreset;
   selectedBulkTypeMeta: (DeviceTypeMeta & { count: number }) | undefined;
   selectedDeviceFormTypeMeta: DeviceTypeMeta;
   filteredBulkTypeRows: Array<DeviceTypeMeta & { count: number }>;
@@ -251,12 +248,12 @@ export type ActionPopoverActions = {
 };
 
 export type DeviceDetailModel = {
+  activeType?: DeviceTypeMeta;
   hasSelectedDevice: boolean;
   hasDevices: boolean;
   hasDeviceTypes: boolean;
   searchQuery: string;
   selectedItem: VaultItem;
-  selectedTypeIconPreset?: DeviceTypeIconPreset;
   selectedAccounts: DeviceAccount[];
   selectedAccount: DeviceAccount;
   selectedAccountIds: number[];

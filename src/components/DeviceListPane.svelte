@@ -5,14 +5,12 @@
   import IconPlus from "@tabler/icons-svelte/icons/plus";
   import IconSearch from "@tabler/icons-svelte/icons/search";
   import IconTrash from "@tabler/icons-svelte/icons/trash";
-  import DeviceTypeIcon from "./DeviceTypeIcon.svelte";
-  import type { DeviceTypeIconPreset } from "../lib/device-type-icon-presets";
+  import { getDefaultDeviceTypeIconText } from "../lib/device-type-initial";
   import type { VaultItem } from "../lib/types";
   import { getAccounts } from "../lib/vault";
   import { iconColorStyle } from "../lib/color";
 
   export let filteredItems: VaultItem[];
-  export let typeIconPresets: ReadonlyMap<string, DeviceTypeIconPreset | undefined>;
   export let selectedId = 0;
   export let searchQuery = "";
   export let hasSelectedDevice = false;
@@ -68,8 +66,8 @@
         on:click={() => selectDevice(item.id)}
         on:contextmenu={(event) => openDeviceContextMenu(item.id, event)}
       >
-        <span class={`item-icon ${item.iconClass}`} style={iconColorStyle(item.iconClass)}>
-          <DeviceTypeIcon preset={typeIconPresets.get(item.deviceTypeUuid)} text={item.iconText} />
+        <span class={`item-icon ${item.iconClass}`} style={iconColorStyle(item.iconClass)} aria-hidden="true">
+          {getDefaultDeviceTypeIconText(item.deviceType)}
         </span>
         <span class="item-copy">
           <span class="item-primary">

@@ -1,5 +1,7 @@
 <script lang="ts">
   // 账号编辑表单，收集新增或编辑账号的字段并显示校验反馈。
+  import { getDefaultDeviceTypeIconText } from "../../lib/device-type-initial";
+  import { iconColorStyle } from "../../lib/color";
   import type { FormValidationFeedback } from "../../lib/form-validation";
   import ClearableInput from "../ClearableInput.svelte";
   import ClearableTextarea from "../ClearableTextarea.svelte";
@@ -54,7 +56,12 @@
   </label>
   <div class="readonly-field" aria-label="所属设备">
     <span>所属设备</span>
-    <strong>{selectedItem.deviceName || "未选择设备"}</strong>
+    <strong>
+      <span class={`type-icon ${selectedItem.iconClass}`} style={iconColorStyle(selectedItem.iconClass)} aria-hidden="true">
+        {getDefaultDeviceTypeIconText(selectedItem.deviceType)}
+      </span>
+      <span>{selectedItem.deviceName || "未选择设备"}</span>
+    </strong>
   </div>
   <label class="wide-field">
     <span>备注</span>

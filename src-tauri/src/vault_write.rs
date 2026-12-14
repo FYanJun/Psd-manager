@@ -166,27 +166,8 @@ pub(crate) fn save_payload(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
-    struct Scratch(PathBuf);
-    impl Scratch {
-        fn new() -> Self {
-            let path = std::env::temp_dir().join(format!(
-                "psd-save-test-{}-{}",
-                std::process::id(),
-                std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .unwrap()
-                    .as_nanos()
-            ));
-            fs::create_dir(&path).unwrap();
-            Self(path)
-        }
-    }
-    impl Drop for Scratch {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
+    use crate::test_support::Scratch;
+
     fn payload(revision: u64) -> Value {
         serde_json::json!({"revision":revision,"items":[],"customDeviceTypes":[],"snapshots":[]})
     }

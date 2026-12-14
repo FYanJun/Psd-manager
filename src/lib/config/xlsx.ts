@@ -1,5 +1,6 @@
 // 在 Excel 工作簿和设备、账号配置之间转换数据。
 
+import { getDefaultDeviceTypeIconText } from "../device-type-initial";
 import * as XLSX from "xlsx";
 import { createConfigMeta, parseConfigContent } from "../config";
 import { DEFAULT_ACCOUNT_TAG, DEVICE_IP_ADDRESS_LABEL } from "../constants";
@@ -208,7 +209,7 @@ function readAccountRows(workbook: XLSX.WorkBook): Row[] {
 }
 
 function deviceMeta(type: string, uuid = createUuid()): DeviceTypeMeta {
-  return { uuid, label: type, iconText: Array.from(type)[0] || "设", color: "blue" };
+  return { uuid, label: type, iconText: getDefaultDeviceTypeIconText(type) || "设", color: "blue" };
 }
 
 function readConnectionsCell(text: string, label: string): DeviceConnection[] {

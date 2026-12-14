@@ -153,35 +153,11 @@ pub(crate) fn restrict_private_file(path: &Path, description: &str) -> Result<()
 #[cfg(test)]
 mod private_file_tests {
     use super::*;
-    use std::{
-        path::PathBuf,
-        sync::atomic::{AtomicUsize, Ordering},
-    };
-    static NEXT: AtomicUsize = AtomicUsize::new(0);
-    struct TestDirectory(PathBuf);
-    impl TestDirectory {
-        fn new() -> Self {
-            let path = std::env::temp_dir().join(format!(
-                "psd-file-test-{}-{}-{}",
-                std::process::id(),
-                std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .unwrap()
-                    .as_nanos(),
-                NEXT.fetch_add(1, Ordering::Relaxed)
-            ));
-            fs::create_dir(&path).unwrap();
-            Self(path)
-        }
-    }
-    impl Drop for TestDirectory {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
+    use crate::test_support::Scratch;
+
     #[test]
     fn private_write_replaces_contents_and_restore_recovers_or_removes() {
-        let dir = TestDirectory::new();
+        let dir = Scratch::new();
         let target = dir.0.join("sample.bin");
         write_private_bytes(&target, b"original", "测试").unwrap();
         write_private_bytes(&target, b"updated", "测试").unwrap();
@@ -202,7 +178,7 @@ mod private_file_tests {
     }
     #[test]
     fn missing_replacement_source_restores_existing_target() {
-        let dir = TestDirectory::new();
+        let dir = Scratch::new();
         let target = dir.0.join("sample.bin");
         fs::write(&target, b"keep").unwrap();
         assert!(replace_file_with_rollback(&dir.0.join("missing.tmp"), &target, "测试").is_err());
@@ -211,7 +187,7 @@ mod private_file_tests {
     }
     #[test]
     fn replacement_never_removes_unvalidated_recovery_files() {
-        let dir = TestDirectory::new();
+        let dir = Scratch::new();
         let target = dir.0.join("sample.bin");
         let recovery = dir.0.join(".sample.bin.replace-backup-previous");
         fs::write(&target, b"current").unwrap();

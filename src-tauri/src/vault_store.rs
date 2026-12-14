@@ -19,20 +19,38 @@ use std::{
     fs::{self, File, OpenOptions},
     io::Write,
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{Mutex, MutexGuard},
 };
 use tauri::{AppHandle, Manager};
 
-pub(crate) static VAULT_IO_LOCK: Mutex<()> = Mutex::new(());
+static VAULT_IO_LOCK: Mutex<()> = Mutex::new(());
 static PASSWORD_FILE_IO_LOCK: Mutex<()> = Mutex::new(());
-pub(crate) struct VaultSession(pub(crate) Mutex<Option<Vec<u8>>>);
+#[derive(Default)]
+pub(crate) struct VaultSession(Mutex<Option<Vec<u8>>>);
+
+impl VaultSession {
+    pub(crate) fn key(&self) -> Result<MutexGuard<'_, Option<Vec<u8>>>, String> {
+        self.0
+            .lock()
+            .map_err(|_| "资产库解锁状态已损坏".to_string())
+    }
+}
 
 #[derive(Debug)]
 pub(crate) struct PasswordLockWriteOutcome {
     pub(crate) cleanup_warning: Option<String>,
 }
 
-pub(crate) fn lock_vault_file(app: &AppHandle) -> Result<File, String> {
+// Rust 按字段声明顺序释放，先关闭文件再释放进程内互斥锁。
+pub(crate) struct VaultIoGuard {
+    _file: File,
+    _local: MutexGuard<'static, ()>,
+}
+
+pub(crate) fn lock_vault_io(app: &AppHandle) -> Result<VaultIoGuard, String> {
+    let local = VAULT_IO_LOCK
+        .lock()
+        .map_err(|_| "资产库文件锁已损坏".to_string())?;
     let directory = ensure_vault_directory(app)?;
     let mut options = OpenOptions::new();
     options.create(true).read(true).write(true);
@@ -47,7 +65,10 @@ pub(crate) fn lock_vault_file(app: &AppHandle) -> Result<File, String> {
         .map_err(|error| format!("无法打开资产库进程锁：{error}"))?;
     restrict_private_file(&lock_path, "资产库进程锁")?;
     fs4::FileExt::lock(&lock_file).map_err(|error| format!("无法获取资产库进程锁：{error}"))?;
-    Ok(lock_file)
+    Ok(VaultIoGuard {
+        _file: lock_file,
+        _local: local,
+    })
 }
 
 pub(crate) fn vault_key_path(app: &AppHandle) -> Result<PathBuf, String> {
@@ -250,9 +271,7 @@ pub(crate) fn write_password_lock_file(
 fn active_vault_key(app: &AppHandle, session: &VaultSession) -> Result<Vec<u8>, String> {
     if read_password_lock_file(app)?.is_some() {
         return session
-            .0
-            .lock()
-            .map_err(|_| "资产库解锁状态已损坏".to_string())?
+            .key()?
             .clone()
             .ok_or_else(|| "VAULT_LOCKED:资产库已锁定，请先解锁".to_string());
     }
@@ -341,10 +360,7 @@ fn restore_backup_as_primary(vault_path: &Path, backup_path: &Path) -> Result<()
 }
 
 pub(crate) fn load_secure_vault_sync(app: &AppHandle) -> Result<Option<String>, String> {
-    let _guard = VAULT_IO_LOCK
-        .lock()
-        .map_err(|_| "资产库文件锁已损坏".to_string())?;
-    let _file_guard = lock_vault_file(app)?;
+    let _guard = lock_vault_io(app)?;
     let (vault_path, backup_path) = vault_paths(app)?;
     restrict_existing_vault_files(&vault_path, &backup_path)?;
     if !vault_path.exists() && !backup_path.exists() {
@@ -370,10 +386,7 @@ pub(crate) fn save_secure_vault_sync(
     content: String,
     expected_revision: u64,
 ) -> Result<String, String> {
-    let _guard = VAULT_IO_LOCK
-        .lock()
-        .map_err(|_| "资产库文件锁已损坏".to_string())?;
-    let _file_guard = lock_vault_file(app)?;
+    let _guard = lock_vault_io(app)?;
     let payload = validate_vault_payload(&content)?;
     if vault_revision(&payload) != expected_revision {
         return Err("前端资产库版本与预期版本不一致".to_string());
@@ -391,10 +404,7 @@ pub(crate) fn save_secure_vault_sync(
 }
 
 pub(crate) fn recover_vault_backup_sync(app: &AppHandle) -> Result<(), String> {
-    let _guard = VAULT_IO_LOCK
-        .lock()
-        .map_err(|_| "资产库文件锁已损坏".to_string())?;
-    let _file_guard = lock_vault_file(app)?;
+    let _guard = lock_vault_io(app)?;
     let (vault_path, backup_path) = vault_paths(app)?;
     restrict_existing_vault_files(&vault_path, &backup_path)?;
     if !backup_path.exists() {
@@ -412,27 +422,9 @@ pub(crate) fn recover_vault_backup_sync(app: &AppHandle) -> Result<(), String> {
 #[cfg(test)]
 mod password_lock_recovery_tests {
     use super::*;
-    use std::sync::atomic::{AtomicU64, Ordering};
-
-    static NEXT_SCRATCH_ID: AtomicU64 = AtomicU64::new(0);
-
-    struct Scratch(PathBuf);
+    use crate::test_support::Scratch;
 
     impl Scratch {
-        fn new() -> Self {
-            let path = std::env::temp_dir().join(format!(
-                "psd-password-recovery-{}-{}-{}",
-                std::process::id(),
-                std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .unwrap()
-                    .as_nanos(),
-                NEXT_SCRATCH_ID.fetch_add(1, Ordering::Relaxed)
-            ));
-            fs::create_dir(&path).unwrap();
-            Self(path)
-        }
-
         fn target(&self) -> PathBuf {
             self.0.join(VAULT_PASSWORD_FILE_NAME)
         }
@@ -441,12 +433,6 @@ mod password_lock_recovery_tests {
             self.0.join(format!(
                 ".{VAULT_PASSWORD_FILE_NAME}.replace-backup-{suffix}"
             ))
-        }
-    }
-
-    impl Drop for Scratch {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
         }
     }
 
