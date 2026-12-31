@@ -1,7 +1,6 @@
 <script lang="ts">
   // 数据快照弹窗，展示可用快照并发起恢复确认。
-  import IconArchiveRestore from "@tabler/icons-svelte/icons/archive-restore";
-  import IconStack2 from "@tabler/icons-svelte/icons/stack-2";
+  import AppIcon from "./AppIcon.svelte";
   import ModalFrame from "./ModalFrame.svelte";
   import type { VaultSnapshot } from "../lib/types";
   import { countVaultAccounts } from "../lib/vault";
@@ -21,7 +20,7 @@
   <ModalFrame title="数据快照" titleId="snapshots-title" {close}>
       <div class="snapshot-list">
         {#if snapshots.length === 0}
-          <div class="snapshot-empty"><IconStack2 size={26} aria-hidden="true" /><strong>暂无快照</strong></div>
+          <div class="snapshot-empty"><AppIcon name="stack-2" size={26} /><strong>暂无快照</strong></div>
         {:else}
           {#each snapshots as snapshot}
             <div class="snapshot-row">
@@ -29,7 +28,10 @@
                 <strong>{snapshot.reason}</strong>
                 <span>{formatSnapshotTime(snapshot.createdAt)} · {snapshot.items.length} 台设备 · {countVaultAccounts(snapshot.items)} 个账号</span>
               </div>
-              <button class="secondary-button" on:click={() => requestRestore(snapshot)}><IconArchiveRestore size={16} aria-hidden="true" /><span>恢复</span></button>
+              <button class="secondary-button" on:click={(event) => {
+                event.currentTarget.focus({ preventScroll: true });
+                requestRestore(snapshot);
+              }}><AppIcon name="archive-restore" size={16} /><span>恢复</span></button>
             </div>
           {/each}
         {/if}

@@ -39,13 +39,13 @@
       bind:acknowledged={recoveryAcknowledged}
       fileName={recoveryFileName}
       fileSaved={recoveryFileSaved}
-      fileBusy={recoveryFileBusy}
+      fileBusy={recoveryFileBusy || busy}
       fileError={recoveryFileError}
       save={saveRecoveryFile}
     />
   </div>
   <footer class="modal-actions recovery-key-actions">
-    <button class="primary-button" type="button" disabled={!recoveryFileSaved || !recoveryAcknowledged} on:click={() => finishRecoverySetup()}>完成</button>
+    <button class="primary-button" type="button" disabled={busy || recoveryFileBusy || !recoveryFileSaved || !recoveryAcknowledged} on:click={() => finishRecoverySetup()}>完成</button>
   </footer>
 {:else}
   <form id="vault-password-form" class="vault-password-body" on:submit|preventDefault={() => canSubmit && save()}>

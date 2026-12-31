@@ -39,7 +39,8 @@
   import type { FormValidationFeedback } from "../lib/form-validation";
 
   export let backupView: BackupView = emptyBackupView();
-  export let backupActions: { close(): void; submit(password: string, confirmation?: string): Promise<void>; confirmRestore(): Promise<void> };
+  export let backupActions: Pick<ReturnType<typeof import("../lib/controllers/backup-controller").createBackupController>,
+    "close" | "chooseRestoreFile" | "returnToPassword" | "submit" | "confirmRestore">;
   export let validationFeedback: FormValidationFeedback | null = null;
   export let popover: { model: ActionPopoverModel; actions: ActionPopoverActions };
   export let returnFocusTarget: HTMLElement | null = null;

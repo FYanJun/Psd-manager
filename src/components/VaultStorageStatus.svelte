@@ -1,12 +1,8 @@
 <script lang="ts">
   // 资产库状态页，显示加载、读写错误并提供重试、恢复或退出入口。
+  import AppIcon from "./AppIcon.svelte";
   import { tick } from "svelte";
   import { AlertDialog, Dialog } from "bits-ui";
-  import IconAlertTriangle from "@tabler/icons-svelte/icons/alert-triangle";
-  import IconArchiveRestore from "@tabler/icons-svelte/icons/archive-restore";
-  import IconLoader2 from "@tabler/icons-svelte/icons/loader-2";
-  import IconPower from "@tabler/icons-svelte/icons/power";
-  import IconRefresh from "@tabler/icons-svelte/icons/refresh";
 
   export let state: "loading" | "load-error" | "save-error" = "loading";
   export let error = "";
@@ -61,9 +57,9 @@
       escapeKeydownBehavior="ignore" interactOutsideBehavior="ignore" tabindex={-1}>
       <span class:error={state !== "loading"} class="vault-storage-icon">
         {#if state !== "loading"}
-          <IconAlertTriangle size={26} aria-hidden="true" />
+          <AppIcon name="alert-triangle" size={26} />
         {:else}
-          <span class="spin"><IconLoader2 size={26} aria-hidden="true" /></span>
+          <span class="spin"><AppIcon name="loader-2" size={26} /></span>
         {/if}
       </span>
       <div role={state === "loading" ? "status" : "alert"}>
@@ -75,13 +71,13 @@
           <div class="vault-storage-actions" hidden={recoveryConfirmationOpen}>
             {#if recoveryAvailable}
               <AlertDialog.Trigger bind:ref={recoveryTrigger} class="primary-button" disabled={exiting}>
-                <IconArchiveRestore size={17} aria-hidden="true" /><span>恢复安全备份</span>
+                <AppIcon name="archive-restore" size={17} /><span>恢复安全备份</span>
               </AlertDialog.Trigger>
             {:else}
-              <button bind:this={retryButton} class="secondary-button" type="button" disabled={exiting} on:click={() => retry()}><IconRefresh size={17} aria-hidden="true" /><span>{state === "save-error" ? "重试保存" : "重新读取"}</span></button>
+              <button bind:this={retryButton} class="secondary-button" type="button" disabled={exiting} on:click={() => retry()}><AppIcon name="refresh" size={17} /><span>{state === "save-error" ? "重试保存" : "重新读取"}</span></button>
             {/if}
             {#if state === "load-error"}
-              <button class="secondary-button" type="button" disabled={!canExit || exiting} on:click={() => exitApplication()}><IconPower size={17} aria-hidden="true" /><span>{exiting ? "正在退出…" : exitError ? "重试退出" : "退出应用"}</span></button>
+              <button class="secondary-button" type="button" disabled={!canExit || exiting} on:click={() => exitApplication()}><AppIcon name="power" size={17} /><span>{exiting ? "正在退出…" : exitError ? "重试退出" : "退出应用"}</span></button>
             {/if}
           </div>
         {/if}

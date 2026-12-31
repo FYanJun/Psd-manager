@@ -1,15 +1,16 @@
 <script lang="ts">
   // 通用设置操作行，展示图标和名称并触发对应操作。
-  import type { Icon } from "@tabler/icons-svelte";
+  import AppIcon from "../AppIcon.svelte";
+  import type { IconName } from "../../lib/icon-artwork";
 
-  export let icon: Icon;
+  export let icon: IconName;
   export let label: string;
   export let disabled = false;
   export let onSelect: () => void;
 </script>
 
 <button class="settings-action-row" type="button" {disabled} on:click={() => onSelect()}>
-  <span class="settings-action-icon" aria-hidden="true"><svelte:component this={icon} size={17} aria-hidden="true" /></span>
+  <span class="settings-action-icon" aria-hidden="true"><AppIcon name={icon} size={17} /></span>
   <strong>{label}</strong>
 </button>
 

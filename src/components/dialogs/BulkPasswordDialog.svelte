@@ -1,10 +1,7 @@
 <script lang="ts">
   // 账号批量管理表单，提供级联选择、批量改密、标签整理和删除入口。
+  import AppIcon from "../AppIcon.svelte";
   import { tick } from "svelte";
-  import IconCheck from "@tabler/icons-svelte/icons/check";
-  import IconChevronRight from "@tabler/icons-svelte/icons/chevron-right";
-  import IconMinus from "@tabler/icons-svelte/icons/minus";
-  import IconWand from "@tabler/icons-svelte/icons/wand";
   import { Checkbox, Popover } from "bits-ui";
   import ClearableInput from "../ClearableInput.svelte";
   import TypePicker from "../TypePicker.svelte";
@@ -27,6 +24,7 @@
   export let view: BulkPasswordDialogView;
   export let actions: BulkPasswordDialogActions;
   export let canClose = true;
+  export let focusPasswordOnOpen = false;
 
   let cascadeOpen = false;
   let cascadeElement: HTMLDivElement | null = null;
@@ -150,6 +148,7 @@
       <span>操作目标</span>
       <BulkSelectionPicker bind:open={cascadeOpen} bind:contentElement={cascadeElement}
         chips={selectionChips} triggerLabel="选择设备或账号" pickerLabel={cascadeLabel}
+        modalAutofocus={operation !== "bulk-password" || !focusPasswordOnOpen}
         locate={locateSelection} remove={actions.removeBulkPasswordSelection}>
           <div class="bulk-cascade-modes" role="group" aria-label="选择方式">
             <button type="button" aria-pressed={bulkAccountFields.cascadeMode === "device"} on:click={() => { bulkAccountFields.cascadeMode = "device"; bulkAccountFields.expandedGroupKey = ""; }}>按设备选</button>
@@ -164,7 +163,7 @@
                 checked={visibleCascadeMatches.length > 0 && visibleCount === visibleCascadeMatches.length}
                 indeterminate={visibleCount > 0 && visibleCount < visibleCascadeMatches.length}
                 onCheckedChange={(checked) => actions.setBulkPasswordMatchesSelected(visibleCascadeMatches, checked)}>
-                <span class="bulk-account-checkbox" data-state={visibleCount > 0 ? "checked" : "unchecked"} aria-hidden="true">{#if visibleCount === visibleCascadeMatches.length && visibleCount > 0}<IconCheck size={14} aria-hidden="true" />{:else if visibleCount > 0}<IconMinus size={14} aria-hidden="true" />{/if}</span>
+                <span class="bulk-account-checkbox" data-state={visibleCount > 0 ? "checked" : "unchecked"} aria-hidden="true">{#if visibleCount === visibleCascadeMatches.length && visibleCount > 0}<AppIcon name="check" size={14} />{:else if visibleCount > 0}<AppIcon name="minus" size={14} />{/if}</span>
                 <span>全选当前结果</span>
               </Checkbox.Root>
               <div class="bulk-cascade-group-list">
@@ -177,12 +176,12 @@
                   <Checkbox.Root class="bulk-cascade-checkbox" aria-label={`选择分组 ${group.label}`}
                     checked={count === group.matches.length} indeterminate={count > 0 && count < group.matches.length}
                     onCheckedChange={(checked) => actions.setBulkPasswordMatchesSelected(group.matches, checked)}>
-                    {#if count === group.matches.length}<IconCheck size={14} aria-hidden="true" />{:else if count > 0}<IconMinus size={14} aria-hidden="true" />{/if}
+                    {#if count === group.matches.length}<AppIcon name="check" size={14} />{:else if count > 0}<AppIcon name="minus" size={14} />{/if}
                   </Checkbox.Root>
                   <button type="button" class="bulk-cascade-expand" aria-label={`展开分组 ${group.label}`}
                     aria-expanded={activeCascadeGroup?.key === group.key} aria-controls="bulk-cascade-leaves"
                     on:click={() => { bulkAccountFields.expandedGroupKey = group.key; }}>
-                    <span>{group.label}<small>{groupCountLabel}</small></span><IconChevronRight size={16} aria-hidden="true" />
+                    <span>{group.label}<small>{groupCountLabel}</small></span><AppIcon name="chevron-right" size={16} />
                   </button>
                 </div>
               {:else}<p class="quiet-text">没有符合条件的设备或账号</p>{/each}
@@ -197,7 +196,7 @@
                   checked={groupCount === activeCascadeGroup.matches.length}
                   indeterminate={groupCount > 0 && groupCount < activeCascadeGroup.matches.length}
                   onCheckedChange={(checked) => actions.setBulkPasswordMatchesSelected(activeCascadeGroup.matches, checked)}>
-                  <span class="bulk-account-checkbox" data-state={groupCount > 0 ? "checked" : "unchecked"} aria-hidden="true">{#if groupCount === activeCascadeGroup.matches.length}<IconCheck size={14} aria-hidden="true" />{:else if groupCount > 0}<IconMinus size={14} aria-hidden="true" />{/if}</span>
+                  <span class="bulk-account-checkbox" data-state={groupCount > 0 ? "checked" : "unchecked"} aria-hidden="true">{#if groupCount === activeCascadeGroup.matches.length}<AppIcon name="check" size={14} />{:else if groupCount > 0}<AppIcon name="minus" size={14} />{/if}</span>
                   <span>全选本组</span>
                 </Checkbox.Root>
                 </div>
@@ -206,7 +205,7 @@
                   <Checkbox.Root class="bulk-cascade-leaf" aria-label={`级联选择 ${deviceLabel(match, sharedNames)} 的 ${match.username || "未填写用户名"}`}
                     checked={selectedMatchKeys.has(getBulkPasswordMatchKey(match))}
                     onCheckedChange={(checked) => actions.setBulkPasswordMatchesSelected([match], checked)}>
-                    <span class="bulk-account-checkbox" data-state={selectedMatchKeys.has(getBulkPasswordMatchKey(match)) ? "checked" : "unchecked"} aria-hidden="true">{#if selectedMatchKeys.has(getBulkPasswordMatchKey(match))}<IconCheck size={14} aria-hidden="true" />{/if}</span>
+                    <span class="bulk-account-checkbox" data-state={selectedMatchKeys.has(getBulkPasswordMatchKey(match)) ? "checked" : "unchecked"} aria-hidden="true">{#if selectedMatchKeys.has(getBulkPasswordMatchKey(match))}<AppIcon name="check" size={14} />{/if}</span>
                     <span>{bulkAccountFields.cascadeMode === "device" ? match.username || "未填写用户名" : deviceLabel(match, sharedNames)}{#if bulkAccountFields.cascadeMode === "username" && (match.ipAddress || !sharedNames.has(match.deviceName))}<small>{match.ipAddress || match.deviceType}</small>{/if}</span>
                   </Checkbox.Root>
                 {/each}
@@ -230,9 +229,9 @@
 
   {#if operation === "bulk-password"}
     <div class="bulk-password-controls wide-field">
-      <label><span>新密码</span><ClearableInput bind:value={bulkPasswordForm.password} type="password" modalAutofocus={true} ariaLabel="批量改密新密码" validateAccountPassword={true} revealResetToken={view.revealResetToken} /></label>
+      <label><span>新密码</span><ClearableInput bind:value={bulkPasswordForm.password} type="password" modalAutofocus={focusPasswordOnOpen} ariaLabel="批量改密新密码" validateAccountPassword={true} revealResetToken={view.revealResetToken} /></label>
       <label><span>更新原因</span><ClearableInput bind:value={bulkPasswordForm.reason} ariaLabel="批量改密更新原因" maxlength={INPUT_LIMITS.passwordReason} transformValue={sanitizeSingleLineTextInput} /></label>
-      <button type="button" class="secondary-button random-password-button" on:click={() => actions.openGeneratorPanel("bulk-password")}><IconWand size={18} aria-hidden="true" /><span>使用随机密码</span></button>
+      <button type="button" class="secondary-button random-password-button" on:click={() => actions.openGeneratorPanel("bulk-password")}><AppIcon name="wand" size={18} /><span>使用随机密码</span></button>
     </div>
   {:else if operation === "account-tag"}
     <form class="wide-field" id="bulk-account-operation" on:submit={submitAccountOperation}>
@@ -246,11 +245,11 @@
   onOperationChange={selectOperation ? changeOperation : undefined} close={actions.closeOverlays} {canClose} fields={accountFields}>
   {#snippet action()}
   {#if operation === "bulk-password"}
-    <button type="button" id="bulk-password-action" class="primary-button" disabled={!bulkPasswordForm.password || view.bulkPasswordSelectedMatches.length === 0} on:click={actions.saveBulkPasswordUpdate}>确认更新</button>
+    <button type="button" id="bulk-operation-action" class="primary-button" disabled={!bulkPasswordForm.password || view.bulkPasswordSelectedMatches.length === 0} on:click={actions.saveBulkPasswordUpdate}>预览改密</button>
   {:else if operation === "account-tag"}
-    <button type="submit" form="bulk-account-operation" id="bulk-password-action" class="primary-button" disabled={!canPreviewTag}>预览修改</button>
+    <button type="submit" form="bulk-account-operation" id="bulk-operation-action" class="primary-button" disabled={!canPreviewTag}>预览修改</button>
   {:else if operation === "delete-accounts"}
-    <button type="button" id="bulk-password-action" class="danger-button" disabled={!view.bulkPasswordSelectedMatches.length} on:click={() => previewAccountOperation("delete-accounts", "")}>预览删除</button>
+    <button type="button" id="bulk-operation-action" class="danger-button" disabled={!view.bulkPasswordSelectedMatches.length} on:click={() => previewAccountOperation("delete-accounts", "")}>预览删除</button>
   {/if}
   {/snippet}
 </BulkOperationLayout>

@@ -127,6 +127,7 @@
   let deviceTypeSortMode: DeviceTypeSortMode = "default";
   let historySortDesc = true;
   let activeDialog: ActiveDialog = null;
+  let bulkPasswordRestoredFromGenerator = false;
   let activePopover: ActivePopover = null;
   let editableContextTarget: EditableTarget | null = null;
   let editableSelection: EditableSelection = { start: 0, end: 0 };
@@ -376,7 +377,10 @@
   const passwordGeneratorController = createPasswordGeneratorController({
     read: () => generator,
     write: (state) => (generator = state),
-    openDialog: (dialog) => (activeDialog = dialog),
+    openDialog: (dialog) => {
+      bulkPasswordRestoredFromGenerator = dialog === "bulk-password";
+      activeDialog = dialog;
+    },
   });
 
   function readSelection() {
@@ -880,7 +884,9 @@
       blur: handleWindowBlur,
     });
     windowEvents.mount();
+    window.addEventListener("keydown", handleBulkSubmitShortcut, true);
     return () => {
+      window.removeEventListener("keydown", handleBulkSubmitShortcut, true);
       startup.destroy();
       overlayController.destroy();
       windowEvents.destroy();
@@ -1183,7 +1189,7 @@
   }
 
   async function unlockVault() {
-    if (!vaultLocked || vaultUnlockBusy || !vaultUnlockPassword) return;
+    if (!vaultLocked || vaultUnlockBusy || recoveryBusy || !vaultUnlockPassword) return;
     vaultUnlockBusy = true;
     vaultUnlockError = "";
     let unlocked = false;
@@ -1280,7 +1286,14 @@
           autoLockMinutes: vaultLockEnabled ? appSettings.interface.autoLockMinutes : 0,
         },
       });
-      await persistAppSettings();
+      try {
+        await persistAppSettings();
+      } catch (error) {
+        const applied = vaultLockEnabled ? "启动密码已生效" : "启动密码已关闭";
+        const reason = getErrorMessage(error, "未知错误");
+        const warning = `${applied}，但应用设置保存失败：${reason}${recoveryKey ? "。请先保存恢复文件。" : "。"}`;
+        vaultPasswordWarning = [vaultPasswordWarning, warning].filter(Boolean).join(" ");
+      }
       autoLockSession.schedule();
       vaultPasswordForm = { currentPassword: "", newPassword: "", confirmPassword: "" };
       if (recoveryKey) {
@@ -1292,7 +1305,10 @@
       }
       activeDialog = "settings";
       settingsActiveSection = "security";
-      showStatus("启动密码已关闭", undefined, "", null, { tone: "success", operation: "password" });
+      showStatus(vaultPasswordWarning || "启动密码已关闭", vaultPasswordWarning ? 12000 : undefined, "", null, {
+        tone: vaultPasswordWarning ? "warning" : "success", operation: "password",
+      });
+      vaultPasswordWarning = "";
     } catch (error) {
       vaultPasswordError = getErrorMessage(error, "启动密码操作失败");
     } finally {
@@ -1316,7 +1332,7 @@
   });
 
   function finishRecoveryKeyDisplay() {
-    if (!recoveryKey || !recoveryFileSaved || !recoveryAcknowledged) return;
+    if (vaultPasswordBusy || recoveryBusy || recoveryFileBusy || !recoveryKey || !recoveryFileSaved || !recoveryAcknowledged) return;
     const wasLocked = vaultLocked;
     const passwordMode = vaultPasswordDialogMode;
     clearRecoveryFiles();
@@ -1339,7 +1355,7 @@
 
   async function recoverVaultPassword(newPassword: string, manualRecoveryKey = "") {
     const recoveryInput = manualRecoveryKey || recoveryFileContent;
-    if (recoveryBusy || !recoveryInput) return;
+    if (!vaultLocked || vaultUnlockBusy || recoveryBusy || recoveryFileBusy || recoveryKey || !recoveryInput) return;
     recoveryBusy = true;
     vaultPasswordWarning = "";
     recoveryError = "";
@@ -1468,7 +1484,12 @@
       action: "reset-settings",
       title: "恢复默认设置",
       message: "确定要恢复默认设置吗？",
-      detail: "这只会重置界面、工作区和密码生成器偏好，不会删除设备、账号、密码或数据快照。",
+      summaryItems: [
+        { label: "开机自启", value: autostartAvailable ? "关闭" : "保留系统状态" },
+        { label: "自动锁定", value: "关闭" },
+        { label: "启动密码", value: "保留当前状态" },
+      ],
+      detail: "界面、工作区和密码生成器偏好将恢复默认。设备、账号、密码和数据快照会保留。",
       confirmLabel: "恢复默认",
     };
   }
@@ -1596,22 +1617,34 @@
     if (confirmationBusy) return;
     const returnToSettings = dataDialogReturnToSettings && activeDialog === null;
     overlayController.cancelPendingConfirmation();
-    dataDialogReturnToSettings = false;
+    if (activeDialog !== "snapshots") dataDialogReturnToSettings = false;
     if (returnToSettings) {
       settingsActiveSection = "data";
       activeDialog = "settings";
     }
   }
 
+  function isBulkManagementDialog() {
+    return activeDialog === "bulk-password" || activeDialog === "account-tag"
+      || activeDialog === "delete-accounts" || activeDialog === "bulk-management";
+  }
+
+  function handleBulkSubmitShortcut(event: KeyboardEvent) {
+    if (event.defaultPrevented || event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || !isBulkManagementDialog()) return;
+    // Handle the shortcut before Bits UI treats Enter as a picker action.
+    keyboardController.handle(event);
+    if (event.defaultPrevented) {
+      event.stopPropagation();
+      handleUserActivity();
+    }
+  }
+
   function saveActiveDialog() {
     if (activeDialog === "type") return deviceTypeController.saveDeviceType();
     if (activeDialog === "password") return accountPasswordController.savePasswordUpdate();
-    if (activeDialog === "bulk-password" || activeDialog === "account-tag" || activeDialog === "delete-accounts") {
-      document.getElementById("bulk-password-action")?.click();
-      return;
-    }
-    if (activeDialog === "bulk-management") {
-      (document.getElementById("bulk-device-edit") as HTMLFormElement | null)?.requestSubmit();
+    if (isBulkManagementDialog()) {
+      if (document.querySelector('.bulk-cascade-popover[data-state="open"], .bulk-filter-panel [role="combobox"][aria-expanded="true"]')) return;
+      document.getElementById("bulk-operation-action")?.click();
       return;
     }
     if (activeDialog === "account") return accountPasswordController.saveAccount();
@@ -1628,6 +1661,7 @@
   }
 
   function clearBulkAccountDrafts() {
+    bulkPasswordRestoredFromGenerator = false;
     bulkAccountDrafts.clear();
     bulkPasswordForm = { deviceType: "全部设备", selectedKeys: [], password: "", reason: "" };
     bulkTypeSearch = "";
@@ -1979,6 +2013,7 @@
     revealResetToken,
     bulkPasswordAllMatches,
     bulkPasswordSelectedMatches,
+    bulkPasswordRestoredFromGenerator,
   };
 
   $: settingsView = {

@@ -1,9 +1,6 @@
 <script lang="ts">
   // 二次确认弹窗，展示操作影响、导入选项和执行状态。
-  import IconDevices from "@tabler/icons-svelte/icons/devices";
-  import IconShieldCheck from "@tabler/icons-svelte/icons/shield-check";
-  import IconUser from "@tabler/icons-svelte/icons/user";
-  import IconUsers from "@tabler/icons-svelte/icons/users";
+  import AppIcon from "./AppIcon.svelte";
   import { iconColorStyle } from "../lib/color";
   import { getDefaultDeviceTypeIconText } from "../lib/device-type-initial";
   import { Checkbox, RadioGroup } from "bits-ui";
@@ -76,11 +73,11 @@
               {:else}
                 <span class="confirmation-target-icon" aria-hidden="true">
                   {#if icon === "devices"}
-                    <IconDevices size={19} aria-hidden="true" />
+                    <AppIcon name="devices" size={19} />
                   {:else if icon === "accounts"}
-                    <IconUsers size={19} aria-hidden="true" />
+                    <AppIcon name="users" size={19} />
                   {:else}
-                    <IconUser size={19} aria-hidden="true" />
+                    <AppIcon name="user" size={19} />
                   {/if}
                 </span>
               {/if}
@@ -106,7 +103,7 @@
           {/if}
 
           <div class="confirmation-recovery">
-            <IconShieldCheck size={18} aria-hidden="true" />
+            <AppIcon name="shield-check" size={18} />
             <p>{pendingConfirmation.detail}</p>
           </div>
           {#if busy}<p class="confirmation-progress" role="status">{progressLabel}</p>{/if}

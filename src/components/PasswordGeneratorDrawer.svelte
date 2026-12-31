@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-  import IconX from "@tabler/icons-svelte/icons/x";
+  import AppIcon from "./AppIcon.svelte";
   import { Dialog } from "bits-ui";
   import { GENERATOR_MIN_RATIO, GENERATOR_MAX_RATIO } from "../lib/constants";
   import BasicRulesSection from "./password-generator/BasicRulesSection.svelte";
@@ -100,7 +100,7 @@
       {#snippet child({ props })}<h2 {...props}>密码生成器</h2>{/snippet}
     </Dialog.Title>
     <button type="button" class="icon-button" data-generator-close aria-label="关闭密码生成器" on:click={() => closeGeneratorPanel(true)}>
-      <IconX size={21} aria-hidden="true" />
+      <AppIcon name="x" size={21} />
     </button>
   </header>
 

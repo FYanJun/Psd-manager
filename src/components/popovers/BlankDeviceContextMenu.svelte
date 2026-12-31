@@ -1,7 +1,5 @@
 <script lang="ts">
   // 设备列表或详情空白处菜单，提供新增、排序和清空搜索入口。
-  import IconEraser from "@tabler/icons-svelte/icons/eraser";
-  import IconPlus from "@tabler/icons-svelte/icons/plus";
   import type { ActivePopover, DeviceType, SortMode } from "../../lib/types";
   import DeviceSortMenu from "./DeviceSortMenu.svelte";
   import MenuItem from "../MenuItem.svelte";
@@ -22,10 +20,10 @@
   <strong>{activePopover === "detail-blank-context" ? "设备账号" : listContextLabel}</strong>
 </div>
 {#if searchQuery.trim()}
-  <MenuItem icon={IconEraser} label="清空搜索" onSelect={() => { clearSearch(); setActivePopover(null); }} />
+  <MenuItem icon="eraser" label="清空搜索" onSelect={() => { clearSearch(); setActivePopover(null); }} />
 {/if}
 <MenuItem
-  icon={IconPlus}
+  icon="plus"
   label="新增设备"
   disabled={deviceTypeOptionsLength === 0}
   tooltip={deviceTypeOptionsLength === 0 ? "请先在左栏创建设备类型" : "新增设备"}

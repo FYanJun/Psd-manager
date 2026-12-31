@@ -135,6 +135,7 @@ export type AppDialogView = {
   revealResetToken: number;
   bulkPasswordAllMatches: BulkPasswordMatch[];
   bulkPasswordSelectedMatches: BulkPasswordMatch[];
+  bulkPasswordRestoredFromGenerator: boolean;
 };
 
 export type AppDialogActions = {

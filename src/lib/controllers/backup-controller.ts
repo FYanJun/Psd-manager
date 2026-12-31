@@ -48,25 +48,45 @@ export function createBackupController(port: BackupPort, platform: BackupPlatfor
   const ensureAvailable = () => { if (!port.available()) throw new Error("资产库当前不可用，请先解锁并完成保存后重试"); };
 
   function clear() { generation += 1; restorePath = null; preview = null; view = emptyBackupView(); port.publish(view); }
-  async function open(mode: BackupMode): Promise<boolean> {
-    if (view.busy || !port.available()) return false;
-    clear();
-    if (mode === "create") { publish({ mode }); return true; }
+  async function chooseRestoreFile() {
+    if (view.busy || view.mode !== "restore" || view.stage !== "password") return false;
     const id = generation;
-    publish({ mode, busy: true });
+    publish({ busy: true });
     try {
       const path = await platform.chooseOpen();
-      if (!current(id)) return false;
-      if (!path) { clear(); return false; }
+      if (!current(id) || !path) return false;
       ensureAvailable();
       restorePath = path;
-      publish({ fileName: path.split(/[\\/]/).pop() || path });
+      publish({ fileName: path.split(/[\\/]/).pop() || path, error: "" });
       return true;
     } catch (error) {
-      if (current(id)) { clear(); publish({ error: getErrorMessage(error, "无法选择备份文件") }); }
+      if (current(id)) publish({ error: getErrorMessage(error, "无法选择备份文件") });
       return false;
     } finally { if (current(id)) publish({ busy: false }); }
   }
+
+  async function open(mode: BackupMode): Promise<boolean> {
+    if (view.busy || !port.available()) return false;
+    clear();
+    publish({ mode });
+    if (mode === "create") return true;
+    const id = generation;
+    const chosen = await chooseRestoreFile();
+    if (!current(id)) return false;
+    if (!chosen) {
+      const error = view.error;
+      clear();
+      if (error) publish({ error });
+    }
+    return chosen;
+  }
+
+  function returnToPassword() {
+    if (view.busy || view.stage !== "review") return;
+    preview = null;
+    publish({ stage: "password", summary: null, error: "" });
+  }
+
   function close() { if (view.busy) return; clear(); port.close(); }
 
   async function submit(password: string, confirmation = "") {
@@ -152,5 +172,5 @@ export function createBackupController(port: BackupPort, platform: BackupPlatfor
       }
     } finally { if (current(id)) publish({ busy: false }); }
   }
-  return { open, close, clear, submit, confirmRestore };
+  return { open, close, clear, chooseRestoreFile, returnToPassword, submit, confirmRestore };
 }

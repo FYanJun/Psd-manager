@@ -1,8 +1,8 @@
 <script lang="ts">
   // 配置导出表单，选择文件格式并在需要时收集主密码。
+  import AppIcon from "../AppIcon.svelte";
   import { tick } from "svelte";
   import { RadioGroup } from "bits-ui";
-  import IconCheck from "@tabler/icons-svelte/icons/check";
   import ClearableInput from "../ClearableInput.svelte";
   import type { ConfigTransferFormat } from "../../lib/types";
 
@@ -15,6 +15,7 @@
   let error = "";
   let busy = false;
   let passwordPromptOpen = false;
+  let formatList: HTMLDivElement | null = null;
   let passwordInput: HTMLInputElement | null = null;
 
   const formats: { value: ConfigTransferFormat; label: string }[] = [
@@ -23,6 +24,14 @@
     { value: "xlsx", label: "Excel（XLSX）" },
   ];
   $: formatLabel = formats.find(({ value }) => value === exportConfigFormat)?.label ?? exportConfigFormat.toUpperCase();
+
+  async function returnToFormats() {
+    password = "";
+    error = "";
+    passwordPromptOpen = false;
+    await tick();
+    formatList?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
+  }
 
   async function submit() {
     if (busy) return;
@@ -46,16 +55,17 @@
 
 <form id="export-config-form" class="form-grid export-config-grid" on:submit|preventDefault={submit}>
   {#if passwordPromptOpen}
+    <p class="export-config-note wide-field">导出格式：{formatLabel}</p>
     <label class="wide-field">
       <span>当前主密码</span>
       <ClearableInput bind:value={password} bind:inputRef={passwordInput} type="password" {revealResetToken} maxlength={256} autocomplete="current-password" ariaLabel="导出授权主密码" disabled={busy} />
     </label>
   {:else}
-    <RadioGroup.Root class="format-choice-list wide-field" bind:value={() => exportConfigFormat, (value) => { exportConfigFormat = value as ConfigTransferFormat; }} disabled={busy} aria-label="选择导出配置格式">
+    <RadioGroup.Root bind:ref={formatList} class="format-choice-list wide-field" bind:value={() => exportConfigFormat, (value) => { exportConfigFormat = value as ConfigTransferFormat; }} disabled={busy} aria-label="选择导出配置格式">
       {#each formats as { value, label } (value)}
         <RadioGroup.Item {value} type="button" class={exportConfigFormat === value ? "selected" : ""}>
           <strong>{label}</strong>
-          {#if exportConfigFormat === value}<IconCheck size={16} aria-hidden="true" />{/if}
+          {#if exportConfigFormat === value}<AppIcon name="check" size={16} />{/if}
         </RadioGroup.Item>
       {/each}
     </RadioGroup.Root>
@@ -71,7 +81,10 @@
 </form>
 <footer class="modal-actions">
   <button type="button" class="secondary-button" disabled={busy} on:click={() => closeOverlays()}>取消</button>
-  <button type="submit" form="export-config-form" class="primary-button" disabled={busy}>{busy ? "正在导出…" : passwordPromptOpen ? `验证并导出 ${formatLabel}` : "导出配置"}</button>
+  {#if passwordPromptOpen}
+    <button type="button" class="secondary-button" disabled={busy} on:click={returnToFormats}>返回选择格式</button>
+  {/if}
+  <button type="submit" form="export-config-form" class="primary-button" disabled={busy}>{busy ? "正在导出…" : passwordPromptOpen ? `验证并导出 ${formatLabel}` : exportPasswordConfigured ? "下一步" : "导出配置"}</button>
 </footer>
 
 <style>

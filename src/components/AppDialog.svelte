@@ -49,6 +49,12 @@
   export let saveVaultPassword: () => void;
 
   $: bulkAccountDialog = activeDialog === "bulk-password" || activeDialog === "account-tag" || activeDialog === "delete-accounts";
+  $: compactDialog = bulkAccountDialog
+    || activeDialog === "type"
+    || activeDialog === "password"
+    || activeDialog === "account"
+    || activeDialog === "export-config"
+    || activeDialog === "security-password";
   $: dialogTitle = activeDialog === "type"
     ? (typeForm.originalLabel ? "编辑设备类型" : "新增设备类型")
     : activeDialog === "password"
@@ -99,6 +105,7 @@
   <ModalFrame
     title={dialogTitle}
     titleId="business-dialog-title"
+    compact={compactDialog}
     close={actions.closeOverlays}
     {canClose}
     {returnFocusTarget}
@@ -118,6 +125,7 @@
       {:else if activeDialog === "bulk-password" || activeDialog === "account-tag" || activeDialog === "delete-accounts"}
         <BulkPasswordDialog
           operation={activeDialog}
+          focusPasswordOnOpen={view.bulkPasswordRestoredFromGenerator}
           {canClose}
           selectOperation={actions.selectBulkAccountOperation}
           previewAccountOperation={actions.previewBulkAccountOperation}

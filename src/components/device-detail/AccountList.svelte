@@ -1,11 +1,6 @@
 <script lang="ts">
   // 设备账号列表，处理当前账号切换和批量选择交互。
-  import IconCheck from "@tabler/icons-svelte/icons/check";
-  import IconListCheck from "@tabler/icons-svelte/icons/list-check";
-  import IconDeselect from "@tabler/icons-svelte/icons/deselect";
-  import IconPlus from "@tabler/icons-svelte/icons/plus";
-  import IconTrash from "@tabler/icons-svelte/icons/trash";
-  import IconUser from "@tabler/icons-svelte/icons/user";
+  import AppIcon from "../AppIcon.svelte";
   import { Checkbox, Tabs } from "bits-ui";
   import type { DeviceAccount, VaultItem } from "../../lib/types";
   import type { DeviceDetailActions } from "../../lib/view-models";
@@ -29,7 +24,7 @@
 <section class="account-section" aria-label="设备账号">
   <div class="panel-heading account-heading">
     <div class="account-heading-label">
-      <IconUser size={19} aria-hidden="true" />
+      <AppIcon name="user" size={19} />
       <h2>账号</h2>
       {#if selectedAccountIds.length > 0}
         <span class="account-selection-hint">已选 {selectedAccountIds.length} 个</span>
@@ -38,16 +33,16 @@
     <div class="account-heading-actions">
       {#if selectedAccounts.length > 1}
         <button class="secondary-button account-heading-action account-batch-action" aria-label="全选账号" data-tooltip="全选账号" on:click={() => selectAllCurrentAccounts()}>
-          <IconListCheck class="account-action-compact-icon" size={15} aria-hidden="true" />
+          <AppIcon name="list-check" class="account-action-compact-icon" size={15} />
           <span>全选</span>
         </button>
         <button class="secondary-button account-heading-action account-batch-action" aria-label="清空选择" data-tooltip="清空选择" disabled={selectedAccountIds.length === 0} on:click={() => clearAccountBatchSelection()}>
-          <IconDeselect class="account-action-compact-icon" size={15} aria-hidden="true" />
+          <AppIcon name="deselect" class="account-action-compact-icon" size={15} />
           <span>清空</span>
         </button>
       {/if}
       <button class="secondary-button account-heading-action account-add-action" aria-label="新增账号" data-tooltip="新增账号" on:click={() => openAddAccountDialog()}>
-        <IconPlus size={15} aria-hidden="true" />
+        <AppIcon name="plus" size={15} />
         <span>新增账号</span>
       </button>
       <button
@@ -57,7 +52,7 @@
         data-tooltip-reason="true" data-tooltip={canDeleteSelectedAccountTargets ? "删除选中账号" : "请先选择账号"}
         on:click={() => requestDeleteSelectedAccount()}
       >
-        <IconTrash size={15} aria-hidden="true" />
+        <AppIcon name="trash" size={15} />
         <span>{selectedAccountTargetCount > 1 ? `删除 ${selectedAccountTargetCount} 个` : "删除账号"}</span>
       </button>
     </div>
@@ -83,7 +78,7 @@
             aria-label={`选择账号 ${accountName}`}
             bind:checked={() => selectedAccountIds.includes(account.id), () => toggleAccountBatchSelection(account.id)}
           >
-            <span class="account-checkbox" class:checked={selectedAccountIds.includes(account.id)} aria-hidden="true">{#if selectedAccountIds.includes(account.id)}<IconCheck size={14} stroke={3} aria-hidden="true" />{/if}</span>
+            <span class="account-checkbox" class:checked={selectedAccountIds.includes(account.id)} aria-hidden="true">{#if selectedAccountIds.includes(account.id)}<AppIcon name="check" size={14} stroke={3} />{/if}</span>
           </Checkbox.Root>
           <Tabs.Trigger
             value={String(account.id)}

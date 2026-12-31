@@ -1,11 +1,6 @@
 <script lang="ts">
   // 设备详情栏，组合设备信息、账号列表和所选账号的详情。
-  import IconCopy from "@tabler/icons-svelte/icons/copy";
-  import IconKey from "@tabler/icons-svelte/icons/key";
-  import IconPencil from "@tabler/icons-svelte/icons/pencil";
-  import IconZoomCancel from "@tabler/icons-svelte/icons/zoom-cancel";
-  import IconDevices from "@tabler/icons-svelte/icons/devices";
-  import IconUsers from "@tabler/icons-svelte/icons/users";
+  import AppIcon from "./AppIcon.svelte";
   import AccountDetail from "./device-detail/AccountDetail.svelte";
   import AccountList from "./device-detail/AccountList.svelte";
   import DeviceInfoCard from "./device-detail/DeviceInfoCard.svelte";
@@ -95,18 +90,18 @@
       <div class="detail-actions">
         <button class="tool-button update-password-action" aria-label={selectedAccountTargetCount > 0 ? "更新密码" : "请先新增账号"} data-tooltip-reason="true" data-tooltip={selectedAccountTargetCount > 0 ? "更新密码" : "请先新增账号"} disabled={selectedAccountTargetCount === 0} on:click={() => openPasswordDialog()}>
           {#if selectedAccountTargetCount > 1}
-            <IconUsers size={19} aria-hidden="true" />
+            <AppIcon name="users" size={19} />
           {:else}
-            <IconKey size={19} aria-hidden="true" />
+            <AppIcon name="key" size={19} />
           {/if}
           <span>{selectedAccountTargetCount > 1 ? `更新 ${selectedAccountTargetCount} 个` : "更新密码"}</span>
         </button>
         <button class="tool-button detail-copy-action" aria-label={copyableAccountTargetCount > 0 ? "复制账号密码" : selectedAccountTargetCount > 0 ? "所选账号未设置密码" : "请先新增账号"} data-tooltip-reason="true" data-tooltip={copyableAccountTargetCount > 0 ? "复制账号密码" : selectedAccountTargetCount > 0 ? "所选账号未设置密码" : "请先新增账号"} disabled={copyableAccountTargetCount === 0} on:click={() => copySelectedAccountInfo()}>
-          <IconCopy size={20} aria-hidden="true" />
+          <AppIcon name="copy" size={20} />
           <span>{copyableAccountTargetCount > 1 ? `复制 ${copyableAccountTargetCount} 个` : "复制账号密码"}</span>
         </button>
         <button class="tool-button detail-edit-action" aria-label={editAccountLabel} data-tooltip-reason="true" data-tooltip={editAccountLabel} disabled={selectedAccountTargetCount !== 1} on:click={() => openEditAccountDialog()}>
-          <IconPencil size={20} aria-hidden="true" />
+          <AppIcon name="pencil" size={20} />
           <span>编辑账号</span>
         </button>
       </div>
@@ -151,11 +146,11 @@
     <div class="detail-empty-state">
       <span class={emptyType ? `empty-state-icon empty-type-icon ${typeColorClass(emptyType.color)}` : "empty-state-icon"} style={emptyType ? typeColorStyle(emptyType.color) : undefined} aria-hidden="true">
         {#if hasSearch}
-          <IconZoomCancel size={34} aria-hidden="true" />
+          <AppIcon name="zoom-cancel" size={34} />
         {:else if emptyType}
           {getDefaultDeviceTypeIconText(emptyType.label)}
         {:else}
-          <IconDevices size={34} aria-hidden="true" />
+          <AppIcon name="devices" size={34} />
         {/if}
       </span>
       {#if hasSearch}

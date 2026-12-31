@@ -1,7 +1,7 @@
 <script lang="ts">
   // 设备信息卡片，展示设备属性、连接地址并提供复制入口。
+  import AppIcon from "../AppIcon.svelte";
   import { DEVICE_IP_ADDRESS_LABEL } from "../../lib/constants";
-  import IconCopy from "@tabler/icons-svelte/icons/copy";
   import type { VaultItem } from "../../lib/types";
   import type { DeviceDetailActions } from "../../lib/view-models";
 
@@ -36,7 +36,7 @@
               </div>
             </div>
             <button class="icon-button inline" aria-label={copyLabel} data-tooltip={copyLabel} on:click={() => copyText(value, label)}>
-              <IconCopy size={18} aria-hidden="true" />
+              <AppIcon name="copy" size={18} />
             </button>
           </div>
         {/each}
@@ -52,7 +52,7 @@
           </div>
         </div>
         <button class="icon-button inline" aria-label="复制备注" data-tooltip="复制备注" on:click={() => copyText(selectedItem.notes, "备注")}>
-          <IconCopy size={18} aria-hidden="true" />
+          <AppIcon name="copy" size={18} />
         </button>
       </div>
     {/if}

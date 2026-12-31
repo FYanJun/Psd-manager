@@ -99,7 +99,6 @@ export function createSnapshotController(port: SnapshotControllerPort) {
   }
 
   function requestRestore(snapshot: VaultSnapshot) {
-    port.setActiveDialog(null);
     port.setPendingConfirmation({
       action: "restore-snapshot",
       snapshotId: snapshot.id,

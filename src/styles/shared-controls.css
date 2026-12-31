@@ -1,6 +1,6 @@
 /* 定义跨功能复用的按钮和表单控件样式。 */
 /* Keep action glyphs light without changing brand marks or device artwork. */
-:where(button, .search-box, .modal-header, .drawer-header) svg.tabler-icon:not(.type-icon *) {
+:where(button, .search-box, .modal-header, .drawer-header) svg.app-icon-outline:not(.type-icon *) {
   stroke-width: 1.75;
 }
 

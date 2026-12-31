@@ -1,6 +1,6 @@
 {
   "name": "psd-manager",
-  "version": "0.1.36",
+  "version": "0.1.37",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -29,7 +29,6 @@
   },
   "dependencies": {
     "@floating-ui/dom": "^1.8.0",
-    "@tabler/icons-svelte": "^3.54.0",
     "@tauri-apps/api": "^2.11.0",
     "@tauri-apps/plugin-autostart": "^2.5.1",
     "@tauri-apps/plugin-clipboard-manager": "^2.5.0",

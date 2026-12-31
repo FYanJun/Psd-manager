@@ -1,10 +1,6 @@
 <script lang="ts">
   // 设备列表栏，展示筛选结果并提供选择、排序和管理入口。
-  import IconArrowsSort from "@tabler/icons-svelte/icons/arrows-sort";
-  import IconPencil from "@tabler/icons-svelte/icons/pencil";
-  import IconPlus from "@tabler/icons-svelte/icons/plus";
-  import IconSearch from "@tabler/icons-svelte/icons/search";
-  import IconTrash from "@tabler/icons-svelte/icons/trash";
+  import AppIcon from "./AppIcon.svelte";
   import { getDefaultDeviceTypeIconText } from "../lib/device-type-initial";
   import type { VaultItem } from "../lib/types";
   import { getAccounts } from "../lib/vault";
@@ -30,7 +26,7 @@
   <div class="list-toolbar pane-list-toolbar">
     <div class="list-context" role="group" aria-label={`当前设备范围，${filteredItems.length} 台设备`}>
       {#if searchQuery.trim()}
-        <IconSearch size={21} aria-hidden="true" />
+        <AppIcon name="search" size={21} />
       {/if}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard users focus this text to read the full scope name in its tooltip.) -->
       <span tabindex="0" data-value-tooltip={listContextLabel}>{listContextLabel}</span>
@@ -38,16 +34,16 @@
     </div>
     <div class="toolbar-actions">
       <button class="icon-button compact-action" aria-label="新增设备" data-tooltip={deviceTypeOptionsLength === 0 ? "请先新增设备类型" : "新增设备"} disabled={deviceTypeOptionsLength === 0} on:click={() => openAddDeviceDialog()}>
-        <IconPlus size={18} aria-hidden="true" />
+        <AppIcon name="plus" size={18} />
       </button>
       <button class="icon-button compact-action" aria-label="编辑设备信息" data-tooltip={hasSelectedDevice ? "编辑设备信息" : "请先选择设备"} disabled={!hasSelectedDevice} on:click={() => openEditDeviceDialog()}>
-        <IconPencil size={17} aria-hidden="true" />
+        <AppIcon name="pencil" size={17} />
       </button>
       <button class="icon-button compact-action" aria-label="删除设备" data-tooltip={hasSelectedDevice ? "删除设备" : "请先选择设备"} disabled={!hasSelectedDevice} on:click={() => requestDeleteSelectedDevice()}>
-        <IconTrash size={17} aria-hidden="true" />
+        <AppIcon name="trash" size={17} />
       </button>
       <button class="icon-button compact-action" aria-label="设备排序" data-tooltip="设备排序" on:click={openDeviceSortPopover}>
-        <IconArrowsSort size={18} aria-hidden="true" />
+        <AppIcon name="arrows-sort" size={18} />
       </button>
     </div>
   </div>

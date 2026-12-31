@@ -1,9 +1,7 @@
 <script lang="ts">
   // 可清空的单行输入组件，支持密码显隐、输入校验和错误提示。
+  import AppIcon from "./AppIcon.svelte";
   import { tick } from "svelte";
-  import IconEye from "@tabler/icons-svelte/icons/eye";
-  import IconEyeOff from "@tabler/icons-svelte/icons/eye-off";
-  import IconX from "@tabler/icons-svelte/icons/x";
   import { hasValidPasswordCharacters, PASSWORD_CHARACTER_ERROR } from "../lib/input-validation";
   import { createUuid } from "../lib/uuid";
 
@@ -164,15 +162,15 @@
     <span class="clearable-input-actions">
       {#if showClearButton}
         <button type="button" class="input-icon-button" {disabled} aria-label="清空输入" on:click={clearValue}>
-          <IconX size={15} aria-hidden="true" />
+          <AppIcon name="x" size={15} />
         </button>
       {/if}
       {#if isPassword}
         <button type="button" class="input-icon-button" {disabled} aria-label={passwordVisible ? "隐藏密码" : "显示密码"} data-tooltip={passwordVisible ? "隐藏密码" : "显示密码"} on:click={() => { if (!disabled) passwordVisible = !passwordVisible; }}>
           {#if passwordVisible}
-            <IconEyeOff size={15} aria-hidden="true" />
+            <AppIcon name="eye-off" size={15} />
           {:else}
-            <IconEye size={15} aria-hidden="true" />
+            <AppIcon name="eye" size={15} />
           {/if}
         </button>
       {/if}

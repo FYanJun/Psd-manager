@@ -1,12 +1,6 @@
 <script lang="ts">
   // 操作菜单入口，按当前上下文呈现业务菜单或文本编辑菜单。
-  import IconClipboard from "@tabler/icons-svelte/icons/clipboard";
-  import IconCopy from "@tabler/icons-svelte/icons/copy";
-  import IconEraser from "@tabler/icons-svelte/icons/eraser";
-  import IconDevices from "@tabler/icons-svelte/icons/devices";
-  import IconScissors from "@tabler/icons-svelte/icons/scissors";
-  import IconSelectAll from "@tabler/icons-svelte/icons/select-all";
-  import IconUsers from "@tabler/icons-svelte/icons/users";
+  import AppIcon from "./AppIcon.svelte";
   import MenuItem from "./MenuItem.svelte";
   import BusinessMenu from "./BusinessMenu.svelte";
   import EditableMenu from "./EditableMenu.svelte";
@@ -75,18 +69,18 @@
       <div class="context-menu-title">
         <strong>{editableContext.kind === "search" ? "搜索" : editableContext.kind === "password" ? "密码字段" : "编辑内容"}</strong>
       </div>
-      <button class="menu-item" role="menuitem" disabled={!editableContext.canCut} on:click={() => editCut()}><IconScissors size={16} aria-hidden="true" /><span>剪切</span></button>
-      <button class="menu-item" role="menuitem" disabled={!editableContext.canCopy} on:click={() => editCopy()}><IconCopy size={16} aria-hidden="true" /><span>复制</span></button>
-      <button class="menu-item" role="menuitem" disabled={!editableContext.canPaste} on:click={() => editPaste()}><IconClipboard size={16} aria-hidden="true" /><span>粘贴</span></button>
-      <button class="menu-item" role="menuitem" disabled={!editableContext.canSelectAll} on:click={() => editSelectAll()}><IconSelectAll size={16} aria-hidden="true" /><span>全选</span></button>
+      <button class="menu-item" role="menuitem" disabled={!editableContext.canCut} on:click={() => editCut()}><AppIcon name="scissors" size={16} /><span>剪切</span></button>
+      <button class="menu-item" role="menuitem" disabled={!editableContext.canCopy} on:click={() => editCopy()}><AppIcon name="copy" size={16} /><span>复制</span></button>
+      <button class="menu-item" role="menuitem" disabled={!editableContext.canPaste} on:click={() => editPaste()}><AppIcon name="clipboard" size={16} /><span>粘贴</span></button>
+      <button class="menu-item" role="menuitem" disabled={!editableContext.canSelectAll} on:click={() => editSelectAll()}><AppIcon name="select-all" size={16} /><span>全选</span></button>
       {#if editableContext.canClearSearch}
         <div class="menu-separator"></div>
-        <button class="menu-item" role="menuitem" on:click={() => editClearSearch()}><IconEraser size={16} aria-hidden="true" /><span>清空搜索</span></button>
+        <button class="menu-item" role="menuitem" on:click={() => editClearSearch()}><AppIcon name="eraser" size={16} /><span>清空搜索</span></button>
       {/if}
     {:else if activePopover === "bulk-management"}
-      <MenuItem icon={IconDevices} label="设备" disabled={!model.hasBulkDevices}
+      <MenuItem icon="devices" label="设备" disabled={!model.hasBulkDevices}
         onSelect={() => { closeMenu(); actions.openBulkDevices(); }} />
-      <MenuItem icon={IconUsers} label="账号" disabled={!model.hasBulkAccounts}
+      <MenuItem icon="users" label="账号" disabled={!model.hasBulkAccounts}
         onSelect={() => { closeMenu(); actions.openBulkAccountDialog(); }} />
     {:else if activePopover === "type-sort"}
       <DeviceTypeSortMenu mode={deviceTypeSortMode} setMode={setDeviceTypeSortMode} {setActivePopover} showTitle />

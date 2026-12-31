@@ -101,4 +101,4 @@ npm run tauri:dev
 
 Copyright (C) 2026 FanYanJun。
 
-本项目采用 [GNU Affero General Public License v3.0 only（AGPL-3.0-only）](LICENSE)。第三方依赖和素材遵循各自的许可证及版权声明。
+本项目采用 [GNU Affero General Public License v3.0 only（AGPL-3.0-only）](LICENSE)。第三方依赖和素材遵循各自的许可证及版权声明。界面图标的授权见[第三方图标声明](public/THIRD_PARTY_NOTICES.txt)。

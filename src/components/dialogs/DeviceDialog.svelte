@@ -1,7 +1,6 @@
 <script lang="ts">
   // 设备编辑表单，收集基本信息、设备分类和连接地址。
-  import IconPlus from "@tabler/icons-svelte/icons/plus";
-  import IconTrash from "@tabler/icons-svelte/icons/trash";
+  import AppIcon from "../AppIcon.svelte";
   import { tick } from "svelte";
   import type { FormValidationFeedback } from "../../lib/form-validation";
   import ClearableInput from "../ClearableInput.svelte";
@@ -93,7 +92,7 @@
       />
     {/if}
   </div>
-  <label>
+  <label class="wide-field">
     <span>{DEVICE_IP_ADDRESS_LABEL}</span>
     <ClearableInput
       bind:value={deviceForm.ipAddress}
@@ -114,6 +113,16 @@
     />
   </label>
   <label>
+    <span>设备位置</span>
+    <ClearableInput
+      bind:value={deviceForm.location}
+      ariaLabel="设备位置"
+      errorMessage={formFeedback?.field === "location" ? formFeedback.message : ""}
+      errorFocusToken={formFeedback?.revision ?? 0}
+      maxlength={INPUT_LIMITS.location} transformValue={sanitizeSingleLineTextInput}
+    />
+  </label>
+  <label>
     <span>序列号</span>
     <ClearableInput
       bind:value={deviceForm.serialNumber}
@@ -131,16 +140,6 @@
       errorMessage={formFeedback?.field === "model" ? formFeedback.message : ""}
       errorFocusToken={formFeedback?.revision ?? 0}
       maxlength={INPUT_LIMITS.model} transformValue={sanitizeSingleLineTextInput}
-    />
-  </label>
-  <label>
-    <span>设备位置</span>
-    <ClearableInput
-      bind:value={deviceForm.location}
-      ariaLabel="设备位置"
-      errorMessage={formFeedback?.field === "location" ? formFeedback.message : ""}
-      errorFocusToken={formFeedback?.revision ?? 0}
-      maxlength={INPUT_LIMITS.location} transformValue={sanitizeSingleLineTextInput}
     />
   </label>
   <fieldset class="wide-field device-connection-fields" bind:this={connectionFields}>
@@ -171,14 +170,14 @@
           type="button" class="icon-button device-connection-remove"
           aria-label={`移除连接地址 ${index + 1}`} data-tooltip="移除连接地址"
           on:click={() => removeConnection(index)}
-        ><IconTrash size={18} aria-hidden="true" /></button>
+        ><AppIcon name="trash" size={18} /></button>
       </div>
     {/each}
     <button
       type="button" class="secondary-button device-connection-add" bind:this={addConnectionButton}
       disabled={(deviceForm.connections?.length ?? 0) >= INPUT_LIMITS.additionalConnections}
       on:click={addConnection}
-    ><IconPlus size={18} aria-hidden="true" />添加连接地址</button>
+    ><AppIcon name="plus" size={18} />添加连接地址</button>
     {#if (deviceForm.connections?.length ?? 0) >= INPUT_LIMITS.additionalConnections}
       <small class="quiet-text">最多添加 {INPUT_LIMITS.additionalConnections} 个其他连接地址</small>
     {/if}

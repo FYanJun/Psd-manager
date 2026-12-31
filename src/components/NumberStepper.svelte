@@ -1,7 +1,6 @@
 <script lang="ts">
   // 数字步进输入框，提供范围内的递增、递减和直接输入。
-  import IconMinus from "@tabler/icons-svelte/icons/minus";
-  import IconPlus from "@tabler/icons-svelte/icons/plus";
+  import AppIcon from "./AppIcon.svelte";
   import ClearableInput from "./ClearableInput.svelte";
 
   export let inputId: string | undefined = undefined;
@@ -26,11 +25,11 @@
 
 <div class="number-stepper" role="group" aria-label={label}>
   <button type="button" aria-label={`减少${label}`}
-    disabled={disabled || current <= min} on:click={() => step(-1)}><IconMinus size={16} aria-hidden="true" /></button>
+    disabled={disabled || current <= min} on:click={() => step(-1)}><AppIcon name="minus" size={16} /></button>
   <ClearableInput id={inputId} type="number" {min} {max} {value} {disabled} clearable={false}
     fallbackValue={allowEmpty ? undefined : current} ariaLabel={label} onValueChange={onInput} {onBlur} {onKeydown} />
   <button type="button" aria-label={`增加${label}`}
-    disabled={disabled || current >= max} on:click={() => step(1)}><IconPlus size={16} aria-hidden="true" /></button>
+    disabled={disabled || current >= max} on:click={() => step(1)}><AppIcon name="plus" size={16} /></button>
 </div>
 
 <style>

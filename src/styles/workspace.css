@@ -119,7 +119,7 @@ body.is-resizing-pane::after {
   padding-inline: var(--space-4);
 }
 
-:is(.sidebar-pane-header, .pane-list-toolbar, .topbar, .sidebar-collapse-toggle) svg {
+:is(.sidebar-pane-header, .pane-list-toolbar, .topbar, .sidebar-collapse-toggle) svg.app-icon-outline {
   stroke-width: 1.75;
 }
 

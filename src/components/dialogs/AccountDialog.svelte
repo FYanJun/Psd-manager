@@ -23,9 +23,19 @@
 </script>
 
 <div class="form-grid">
+  <div class="readonly-field wide-field" aria-label="所属设备">
+    <span>所属设备</span>
+    <strong>
+      <span class={`type-icon ${selectedItem.iconClass}`} style={iconColorStyle(selectedItem.iconClass)} aria-hidden="true">
+        {getDefaultDeviceTypeIconText(selectedItem.deviceType)}
+      </span>
+      <span>{selectedItem.deviceName || "未选择设备"}</span>
+    </strong>
+  </div>
   <label>
     <span>用户名</span>
     <ClearableInput
+      modalAutofocus={true}
       bind:value={accountForm.username}
       ariaLabel="用户名"
       errorMessage={formFeedback?.field === "username" ? formFeedback.message : ""}
@@ -54,15 +64,6 @@
       maxlength={INPUT_LIMITS.accountTag} transformValue={sanitizeSingleLineTextInput}
     />
   </label>
-  <div class="readonly-field" aria-label="所属设备">
-    <span>所属设备</span>
-    <strong>
-      <span class={`type-icon ${selectedItem.iconClass}`} style={iconColorStyle(selectedItem.iconClass)} aria-hidden="true">
-        {getDefaultDeviceTypeIconText(selectedItem.deviceType)}
-      </span>
-      <span>{selectedItem.deviceName || "未选择设备"}</span>
-    </strong>
-  </div>
   <label class="wide-field">
     <span>备注</span>
     <ClearableTextarea

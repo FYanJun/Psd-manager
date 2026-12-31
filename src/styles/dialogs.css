@@ -57,27 +57,28 @@
 .bulk-operation-tablist {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--space-2);
-  padding-inline: var(--space-6);
+  gap: 4px;
+  padding: 4px var(--space-6);
   border-bottom: 1px solid var(--divider);
 }
 
 .bulk-operation-tablist > button {
   min-height: 44px;
   padding: var(--space-1) var(--space-3);
-  border: 0;
-  border-bottom: 2px solid transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-secondary);
   font-weight: var(--weight-semibold);
 }
 
-.bulk-operation-tablist > button:hover {
+.bulk-operation-tablist > button:not([aria-selected="true"]):hover {
   background: var(--control-hover);
 }
 
 .bulk-operation-tablist > [aria-selected="true"] {
-  border-bottom-color: var(--accent-focus);
+  border-color: var(--selection-border);
+  background: var(--selection-fill);
   color: var(--text-strong);
 }
 
@@ -639,7 +640,7 @@
   background: var(--surface-elevated);
 }
 
-@media (max-width: 760px) {
+@media (max-width: 560px) {
   .bulk-password-controls {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1065,6 +1066,12 @@
   gap: 10px;
   min-width: 0;
 }
+@media (min-width: 561px) {
+  .bulk-filter-pair {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: 16px;
+  }
+}
 .bulk-filter-panel .form-control { min-width: 0; gap: 6px; }
 .bulk-filter-panel .type-combo-trigger { height: var(--control-height-md); }
 .bulk-filter-panel .type-combo-copy > small { display: none; }
@@ -1334,7 +1341,7 @@
 .bulk-cascade-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: var(--font-size-13); color: var(--text-secondary); }
 .bulk-selected { border-bottom: 1px solid var(--divider); padding-bottom: 10px; }
 .bulk-selected > .bulk-selected-head { align-items: center; }
-.bulk-selected > .bulk-selected-head > strong { font-size: var(--font-size-14); color: var(--text-strong); }
+.bulk-selected > .bulk-selected-head > strong { font-size: var(--font-size-13); font-weight: var(--weight-medium); color: var(--text-secondary); }
 .bulk-password-form .bulk-password-controls { gap: 10px 16px; }
 .form-grid .random-password-button { grid-column: 1 / -1; min-height: 36px; }
 @media (min-width: 761px) and (max-height: 760px) {

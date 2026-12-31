@@ -1,7 +1,6 @@
 <script lang="ts" generics="Key">
   // 批量目标选择器，提供候选浮层与已选标签的定位和移除入口。
-  import IconSelector from "@tabler/icons-svelte/icons/selector";
-  import IconX from "@tabler/icons-svelte/icons/x";
+  import AppIcon from "../AppIcon.svelte";
   import { Popover } from "bits-ui";
   import { tick, type Snippet } from "svelte";
   import { preferAvailableSide } from "../../lib/floating-side";
@@ -12,6 +11,7 @@
   export let triggerLabel: string;
   export let pickerLabel: string;
   export let pickerClass = "";
+  export let align: "start" | "end" = "start";
   export let modalAutofocus = false;
   export let locate: (target: Key) => void;
   export let remove: (target: Key) => void;
@@ -88,7 +88,7 @@
     <button type="button" class="bulk-selection-locate" aria-label={`定位 ${chip.label}`}
       data-value-tooltip={chip.label} onclick={() => locateChip(chip.target)}>{chip.label}</button>
     <button type="button" class="bulk-selection-remove" aria-label={`移除 ${chip.label}`}
-      onclick={event => removeChip(event, chip.target)}><IconX size={14} aria-hidden="true" /></button>
+      onclick={event => removeChip(event, chip.target)}><AppIcon name="x" size={14} /></button>
   </span>
 {/snippet}
 
@@ -98,7 +98,7 @@
     <Popover.Trigger class={`bulk-cascade-trigger${chips.length ? " has-selection" : ""}`} aria-label={triggerLabel}
       data-modal-autofocus={modalAutofocus ? "" : undefined}>
       {#if chips.length === 0}<span>{triggerLabel}</span>{/if}
-      <IconSelector size={18} aria-hidden="true" />
+      <AppIcon name="selector" size={18} />
     </Popover.Trigger>
     {#if hiddenChips.length > 0}
       <button type="button" class="bulk-tags-overflow" aria-label={`显示其余 ${hiddenChips.length} 枚已选标签`}
@@ -123,7 +123,7 @@
     <Popover.Content bind:ref={contentElement} role="dialog" aria-label={pickerLabel}
       class={`bulk-cascade-popover ${pickerClass}${overflowDetailsOpen ? " has-overflow-details" : ""}`}
       style={`--bulk-cascade-width: ${selectionControlWidth + 2}px`} {side} sideOffset={8}
-      align="start" collisionPadding={12} strategy="fixed" customAnchor={selectionElement}
+      {align} collisionPadding={12} strategy="fixed" customAnchor={selectionElement}
       onOpenAutoFocus={overflowDetailsOpen ? undefined : onOpenAutoFocus}>
       {#if overflowDetailsOpen}
         <section class="bulk-overflow-details" aria-label="其余已选标签" tabindex="-1">

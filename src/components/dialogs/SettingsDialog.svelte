@@ -1,21 +1,6 @@
 <script lang="ts">
   // 设置页内容，呈现通用、安全、数据和关于分区的设置项。
-  import IconAdjustments from "@tabler/icons-svelte/icons/adjustments";
-  import IconArchiveRestore from "@tabler/icons-svelte/icons/archive-restore";
-  import IconCopy from "@tabler/icons-svelte/icons/copy";
-  import IconCpu from "@tabler/icons-svelte/icons/cpu";
-  import IconDatabase from "@tabler/icons-svelte/icons/database";
-  import IconDatabaseExport from "@tabler/icons-svelte/icons/database-export";
-  import IconFileExport from "@tabler/icons-svelte/icons/file-export";
-  import IconFileImport from "@tabler/icons-svelte/icons/file-import";
-  import IconFolderOpen from "@tabler/icons-svelte/icons/folder-open";
-  import IconInfoSquareRounded from "@tabler/icons-svelte/icons/info-square-rounded";
-  import IconKey from "@tabler/icons-svelte/icons/key";
-  import IconLock from "@tabler/icons-svelte/icons/lock";
-  import IconLockOpen from "@tabler/icons-svelte/icons/lock-open";
-  import IconRestore from "@tabler/icons-svelte/icons/restore";
-  import IconShieldCheck from "@tabler/icons-svelte/icons/shield-check";
-  import IconStack2 from "@tabler/icons-svelte/icons/stack-2";
+  import AppIcon from "../AppIcon.svelte";
   import appIconUrl from "../../../src-tauri/icons/app-icon.svg";
   import NumberStepper from "../NumberStepper.svelte";
   import SettingsSwitch from "../settings/SettingsSwitch.svelte";
@@ -35,10 +20,10 @@
   const autoLockValue = $derived(autoLockDraft ?? view.autoLockMinutes);
   const autoLockStepValue = $derived(Math.min(autoLockMax, Math.max(autoLockMin, Math.round(Number(autoLockValue)))));
   const sections = [
-    { key: "interface", label: "通用", icon: IconAdjustments },
-    { key: "data", label: "数据", icon: IconDatabase },
-    { key: "security", label: "安全", icon: IconShieldCheck },
-    { key: "about", label: "关于", icon: IconInfoSquareRounded },
+    { key: "interface", label: "通用", icon: "adjustments" },
+    { key: "data", label: "数据", icon: "database" },
+    { key: "security", label: "安全", icon: "shield-check" },
+    { key: "about", label: "关于", icon: "info-square-rounded" },
   ] as const;
 
   const themeOptions: Array<{ value: ThemePreference; label: string }> = [
@@ -85,9 +70,8 @@
 <div class="settings-layout">
   <nav class="settings-nav" aria-label="设置分类">
     {#each sections as section (section.key)}
-      {@const Icon = section.icon}
       <button id={`${navId}-${section.key}`} class:active={view.activeSection === section.key} aria-current={view.activeSection === section.key ? "true" : undefined} type="button" aria-label={section.label} onclick={() => actions.setSection(section.key)}>
-        <Icon size={17} aria-hidden="true" />
+        <AppIcon name={section.icon} size={17} />
         <span>{section.label}</span>
       </button>
     {/each}
@@ -124,22 +108,22 @@
       {/if}
       {#if view.startupLock}
         <div class="settings-action-list settings-security-actions">
-          <SettingsActionRow icon={IconKey} label="修改启动密码" onSelect={() => actions.openVaultPasswordDialog("change")} />
-          <SettingsActionRow icon={IconLock} label="立即锁定" onSelect={() => actions.lockNow()} />
-          <SettingsActionRow icon={IconLockOpen} label="关闭启动密码" onSelect={() => actions.openVaultPasswordDialog("disable")} />
+          <SettingsActionRow icon="key" label="修改启动密码" onSelect={() => actions.openVaultPasswordDialog("change")} />
+          <SettingsActionRow icon="lock" label="立即锁定" onSelect={() => actions.lockNow()} />
+          <SettingsActionRow icon="lock-open" label="关闭启动密码" onSelect={() => actions.openVaultPasswordDialog("disable")} />
         </div>
         <p class="settings-security-warning">忘记主密码后，可用恢复文件或密钥重置。</p>
       {/if}
     {:else if view.activeSection === "data"}
       <div class="settings-action-list" role="group" aria-label="加密备份" aria-describedby={backupUnavailable ? `${navId}-backup-status` : undefined}>
         {#if backupUnavailable}<p class="settings-availability" id={`${navId}-backup-status`}>{backupUnavailable}</p>{/if}
-        <SettingsActionRow icon={IconDatabaseExport} label="创建加密备份" disabled={!pathsAvailable} onSelect={() => actions.openEncryptedBackup("create")} />
-        <SettingsActionRow icon={IconArchiveRestore} label="从加密备份恢复" disabled={!pathsAvailable} onSelect={() => actions.openEncryptedBackup("restore")} />
+        <SettingsActionRow icon="database-export" label="创建加密备份" disabled={!pathsAvailable} onSelect={() => actions.openEncryptedBackup("create")} />
+        <SettingsActionRow icon="archive-restore" label="从加密备份恢复" disabled={!pathsAvailable} onSelect={() => actions.openEncryptedBackup("restore")} />
       </div>
       <div class="settings-action-list" role="group" aria-label="快照和配置">
-        <SettingsActionRow icon={IconFileExport} label="导出配置" onSelect={actions.openExportConfigDialog} />
-        <SettingsActionRow icon={IconFileImport} label="导入配置" onSelect={actions.chooseConfigFile} />
-        <SettingsActionRow icon={IconStack2} label="数据快照" onSelect={actions.openSnapshotsDialog} />
+        <SettingsActionRow icon="file-export" label="导出配置" onSelect={actions.openExportConfigDialog} />
+        <SettingsActionRow icon="file-import" label="导入配置" onSelect={actions.chooseConfigFile} />
+        <SettingsActionRow icon="stack-2" label="数据快照" onSelect={actions.openSnapshotsDialog} />
       </div>
     {:else if view.activeSection === "about"}
       <div class="settings-about-hero">
@@ -148,7 +132,7 @@
         <span class="settings-about-version">v{view.version}</span>
       </div>
       <section class="settings-about-section" aria-labelledby={`${navId}-runtime`}>
-        <h4 class="settings-about-section-heading" id={`${navId}-runtime`}><span class="settings-about-heading-icon"><IconCpu size={16} aria-hidden="true" /></span>运行环境</h4>
+        <h4 class="settings-about-section-heading" id={`${navId}-runtime`}><span class="settings-about-heading-icon"><AppIcon name="cpu" size={16} /></span>运行环境</h4>
         <dl class="settings-about-list">
           <div><dt>运行模式</dt><dd>{runtimeLabel}</dd></div>
           <div><dt>操作系统</dt><dd>{platformLabel}</dd></div>
@@ -156,15 +140,15 @@
         </dl>
       </section>
       <section class="settings-about-section settings-environment-paths" aria-labelledby={`${navId}-paths`}>
-        <h4 class="settings-about-section-heading" id={`${navId}-paths`}><span class="settings-about-heading-icon"><IconFolderOpen size={16} aria-hidden="true" /></span>本地路径</h4>
+        <h4 class="settings-about-section-heading" id={`${navId}-paths`}><span class="settings-about-heading-icon"><AppIcon name="folder-open" size={16} /></span>本地路径</h4>
         <dl class="settings-about-list">
           {#each [{ kind: "installation", label: "程序位置", path: view.installationPath }, { kind: "app-data", label: "数据目录", path: view.appDataPath }] as entry}
             <div>
               <dt>{entry.label}</dt>
               <dd class="settings-path-value">
                 <span>{pathsAvailable ? entry.path : unavailableLabel}</span>
-                <button class="settings-path-button" type="button" aria-label={`复制${entry.label}`} data-tooltip={`复制${entry.label}`} disabled={!pathsAvailable || !entry.path} onclick={() => actions.copyStoragePath(entry.kind as "installation" | "app-data")}><IconCopy size={15} aria-hidden="true" /></button>
-                <button class="settings-path-button" type="button" aria-label={`打开${entry.label}`} data-tooltip={`打开${entry.label}`} disabled={!pathsAvailable || !entry.path} onclick={() => actions.openStoragePath(entry.kind as "installation" | "app-data")}><IconFolderOpen size={15} aria-hidden="true" /></button>
+                <button class="settings-path-button" type="button" aria-label={`复制${entry.label}`} data-tooltip={`复制${entry.label}`} disabled={!pathsAvailable || !entry.path} onclick={() => actions.copyStoragePath(entry.kind as "installation" | "app-data")}><AppIcon name="copy" size={15} /></button>
+                <button class="settings-path-button" type="button" aria-label={`打开${entry.label}`} data-tooltip={`打开${entry.label}`} disabled={!pathsAvailable || !entry.path} onclick={() => actions.openStoragePath(entry.kind as "installation" | "app-data")}><AppIcon name="folder-open" size={15} /></button>
               </dd>
             </div>
           {/each}
@@ -175,7 +159,7 @@
 </div>
 
 <footer class="settings-footer">
-  <button class="settings-reset" type="button" onclick={actions.reset}><IconRestore size={16} aria-hidden="true" />恢复默认设置</button>
+  <button class="settings-reset" type="button" onclick={actions.reset}><AppIcon name="restore" size={16} />恢复默认设置</button>
   <button class="primary-button" type="button" onclick={close}>完成</button>
 </footer>
 

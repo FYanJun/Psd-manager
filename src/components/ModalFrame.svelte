@@ -4,15 +4,16 @@
 </script>
 
 <script lang="ts">
+  import AppIcon from "./AppIcon.svelte";
   import { Dialog } from "bits-ui";
   import { tick } from "svelte";
-  import IconX from "@tabler/icons-svelte/icons/x";
   import FeedbackAlert from "./FeedbackAlert.svelte";
 
   export let title: string;
   export let titleId = "app-modal-title";
   export let close: () => void;
   export let canClose = true;
+  export let compact = false;
   export let returnFocusTarget: HTMLElement | null = null;
 
   let dialogElement: HTMLDivElement | null = null;
@@ -81,7 +82,7 @@
           interactOutsideBehavior="ignore"
         >
           {#snippet child({ props })}
-            <div {...props} class="modal" data-modal-id={modalId} tabindex="-1">
+            <div {...props} class="modal" class:compact data-modal-id={modalId} tabindex="-1">
               <header class="modal-header">
                 <div class="modal-heading-copy">
                   <Dialog.Title id={titleId}>
@@ -91,7 +92,7 @@
                   </Dialog.Title>
                 </div>
                 <button class="icon-button" aria-label="关闭弹窗" type="button" disabled={!canClose} on:click={requestClose}>
-                  <IconX size={20} aria-hidden="true" />
+                  <AppIcon name="x" size={20} />
                 </button>
                 <FeedbackAlert owner={modalId} />
               </header>
@@ -126,6 +127,14 @@
     border-radius: 16px;
     background: var(--surface-elevated);
     box-shadow: var(--modal-shadow);
+  }
+
+  .modal.compact {
+    width: min(520px, calc(100vw - 48px));
+  }
+
+  .modal.compact :global(.modal-actions) {
+    flex-wrap: wrap;
   }
 
   .modal-header {

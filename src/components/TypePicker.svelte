@@ -1,10 +1,7 @@
 <script lang="ts">
   // 设备类型选择器，提供可搜索的候选列表和类型选择交互。
+  import AppIcon from "./AppIcon.svelte";
   import { getDefaultDeviceTypeIconText } from "../lib/device-type-initial";
-  import IconCheck from "@tabler/icons-svelte/icons/check";
-  import IconLayoutGrid from "@tabler/icons-svelte/icons/layout-grid";
-  import IconSelector from "@tabler/icons-svelte/icons/selector";
-  import IconX from "@tabler/icons-svelte/icons/x";
   import { Combobox } from "bits-ui";
   import { preferAvailableSide } from "../lib/floating-side";
   let popoverSide: "top" | "bottom" = "bottom";
@@ -89,7 +86,7 @@
       {#if selectedMeta}
         <span class={`type-combo-icon ${typeColorClass(selectedMeta.color)}`} style={typeColorStyle(selectedMeta.color)} aria-hidden="true">
           {#if selectedMeta.label === "全部设备"}
-            <IconLayoutGrid size={16} aria-hidden="true" />
+            <AppIcon name="layout-grid" size={16} />
           {:else}
             {getDefaultDeviceTypeIconText(selectedMeta.label)}
           {/if}
@@ -119,10 +116,10 @@
         {#if showCount && selectedMeta?.count !== undefined}<small>{selectedMeta.count} 台设备</small>{/if}
       </span>
       {#if open && search}
-        <button type="button" class="type-combo-clear" aria-label="清空输入" onclick={clearSearch}><IconX size={15} aria-hidden="true" /></button>
+        <button type="button" class="type-combo-clear" aria-label="清空输入" onclick={clearSearch}><AppIcon name="x" size={15} /></button>
       {/if}
       <Combobox.Trigger class="type-combo-toggle" aria-label={ariaLabel} aria-expanded={open} aria-controls={optionsId}>
-        <IconSelector size={18} aria-hidden="true" />
+        <AppIcon name="selector" size={18} />
       </Combobox.Trigger>
     </div>
     <Combobox.Portal>
@@ -146,7 +143,7 @@
               {#snippet children({ selected })}
                 <span class={`type-combo-icon ${typeColorClass(type.color)}`} style={typeColorStyle(type.color)} aria-hidden="true">
                   {#if type.label === "全部设备"}
-                    <IconLayoutGrid size={16} aria-hidden="true" />
+                    <AppIcon name="layout-grid" size={16} />
                   {:else}
                     {getDefaultDeviceTypeIconText(type.label)}
                   {/if}
@@ -155,7 +152,7 @@
                   <strong>{type.label}</strong>
                   {#if showCount && type.count !== undefined}<small>{type.count} 台设备</small>{/if}
                 </span>
-                <span class="type-combo-check" aria-hidden="true">{#if selected}<IconCheck size={16} aria-hidden="true" />{/if}</span>
+                <span class="type-combo-check" aria-hidden="true">{#if selected}<AppIcon name="check" size={16} />{/if}</span>
               {/snippet}
             </Combobox.Item>
           {/each}

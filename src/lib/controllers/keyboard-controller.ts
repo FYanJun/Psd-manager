@@ -87,6 +87,7 @@ export function createKeyboardController(port: KeyboardControllerPort) {
 
     if (shortcutModifier && event.key === "Enter" && (state.activeDialog || state.pendingConfirmation)) {
       event.preventDefault();
+      if (event.repeat) return;
       if (state.pendingConfirmation) port.actions.confirmPendingAction();
       else port.actions.saveActiveDialog();
       return;

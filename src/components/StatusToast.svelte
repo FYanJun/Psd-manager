@@ -1,8 +1,7 @@
 <script lang="ts">
   // 轻量状态提示，显示成功或信息消息并处理关闭及附带操作。
+  import AppIcon from "./AppIcon.svelte";
   import { afterUpdate, onMount } from "svelte";
-  import IconCircleCheck from "@tabler/icons-svelte/icons/circle-check";
-  import IconInfoCircle from "@tabler/icons-svelte/icons/info-circle";
   import type { StatusTone, StatusOperation } from "../lib/status-presentation";
 
   export let message = "";
@@ -60,7 +59,7 @@
       on:pointerenter={() => { pointerInside = true; updatePause(); }} on:pointerleave={() => { pointerInside = false; updatePause(); }}
       on:focusin={() => { focusInside = true; updatePause(); }} on:focusout={handleFocusOut}>
       <span class="toast-icon" aria-hidden="true">
-        {#if tone === "success"}<IconCircleCheck size={18} aria-hidden="true" />{:else}<IconInfoCircle size={18} aria-hidden="true" />{/if}
+        {#if tone === "success"}<AppIcon name="circle-check" size={18} />{:else}<AppIcon name="info-circle" size={18} />{/if}
       </span>
       <span class="toast-message">{message}</span>
       {#if actionLabel}

@@ -1,10 +1,10 @@
 <script lang="ts">
   // 通用业务菜单项，呈现图标、选中、禁用和危险状态。
-  import IconCheck from "@tabler/icons-svelte/icons/check";
-  import type { Icon } from "@tabler/icons-svelte";
+  import AppIcon from "./AppIcon.svelte";
+  import type { IconName } from "../lib/icon-artwork";
   import { DropdownMenu } from "bits-ui";
 
-  export let icon: Icon;
+  export let icon: IconName;
   export let label: string;
   export let onSelect: () => void;
   export let disabled = false;
@@ -26,9 +26,9 @@
 >
   {#snippet child({ props })}
     <button {...props} type="button" {disabled}>
-      <svelte:component this={icon} size={16} aria-hidden="true" />
+      <AppIcon name={icon} size={16} />
       <span>{label}</span>
-      {#if checked === true}<IconCheck size={16} class="menu-item-check" aria-hidden="true" />{/if}
+      {#if checked === true}<AppIcon name="check" size={16} class="menu-item-check" />{/if}
     </button>
   {/snippet}
 </svelte:component>

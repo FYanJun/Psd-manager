@@ -56,6 +56,14 @@
     grid-template-columns: 1fr;
   }
 
+  .device-connection-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .device-connection-row > label:first-child {
+    grid-column: 1 / -1;
+  }
+
   .confirmation-summary {
     grid-template-columns: 1fr;
   }

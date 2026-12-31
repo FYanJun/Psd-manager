@@ -1,8 +1,8 @@
 <script lang="ts">
   // 可清空的多行输入组件，处理输入限制和字段错误提示。
+  import AppIcon from "./AppIcon.svelte";
   import { tick } from "svelte";
   import { createUuid } from "../lib/uuid";
-  import IconX from "@tabler/icons-svelte/icons/x";
 
   export let value = "";
   export let placeholder = "";
@@ -79,7 +79,7 @@
   ></textarea>
   {#if hasValue}
     <button type="button" class="textarea-icon-button" {disabled} aria-label="清空输入" on:click={clearValue}>
-      <IconX size={15} aria-hidden="true" />
+      <AppIcon name="x" size={15} />
     </button>
   {/if}
   {#if visibleErrorMessage}

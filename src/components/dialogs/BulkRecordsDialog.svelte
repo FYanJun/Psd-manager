@@ -1,8 +1,7 @@
 <script lang="ts">
   // 设备批量管理弹窗，维护各操作的筛选和选择草稿并发起确认。
+  import AppIcon from "../AppIcon.svelte";
   import { Checkbox, Popover } from "bits-ui";
-  import IconCheck from "@tabler/icons-svelte/icons/check";
-  import IconMinus from "@tabler/icons-svelte/icons/minus";
   import { tick } from "svelte";
   import ClearableInput from "../ClearableInput.svelte";
   import ModalFrame from "../ModalFrame.svelte";
@@ -148,8 +147,8 @@
     indeterminate={count > 0 && count < keys.length}
     onCheckedChange={value => selectKeys(keys, value)}>
     <span class="bulk-account-checkbox" data-state={count > 0 ? "checked" : "unchecked"} aria-hidden="true">
-      {#if count > 0 && count === keys.length}<IconCheck size={14} aria-hidden="true" />
-      {:else if count > 0}<IconMinus size={14} aria-hidden="true" />{/if}
+      {#if count > 0 && count === keys.length}<AppIcon name="check" size={14} />
+      {:else if count > 0}<AppIcon name="minus" size={14} />{/if}
     </span>
     {label}
   </Checkbox.Root>
@@ -174,7 +173,7 @@
                 aria-describedby={fieldValue ? fieldId : undefined}
                 onCheckedChange={value => selectKeys([row.key], value)}>
                 <span class="bulk-account-checkbox" data-state={checked ? "checked" : "unchecked"} aria-hidden="true">
-                  {#if checked}<IconCheck size={14} aria-hidden="true" />{/if}
+                  {#if checked}<AppIcon name="check" size={14} />{/if}
                 </span>
                 <span>
                   <strong>{row.item.deviceName}</strong>
@@ -192,7 +191,7 @@
 
 {#snippet deviceFields()}
   <div class="form-grid bulk-operation-form">
-    <section class="bulk-filter-panel wide-field" aria-label="筛选设备目标">
+    <section class="bulk-filter-panel bulk-filter-pair wide-field" aria-label="筛选设备目标">
       <div class="form-control type-combo-field">
         <span>设备类型</span>
         <TypePicker selectedMeta={typeOptions.find(type => type.label === draft.filterType)}
@@ -204,7 +203,7 @@
       <div class="form-control">
         <span>操作目标</span>
         <BulkSelectionPicker bind:open={selectionOpen} bind:contentElement={selectionContent} chips={selectionChips}
-          triggerLabel="选择设备" pickerLabel="批量选择设备" pickerClass="bulk-device-picker"
+          triggerLabel="选择设备" pickerLabel="批量选择设备" pickerClass="bulk-device-picker" align="end"
           modalAutofocus locate={locateDevice} remove={key => selectKeys([key], false)} onOpenAutoFocus={focusPicker}>
           <ClearableInput bind:value={draft.search} bind:inputRef={searchInput}
             ariaLabel="搜索设备" placeholder="搜索设备" maxlength={INPUT_LIMITS.connectionAddress}
@@ -240,21 +239,25 @@
   </div>
 {/snippet}
 
-<ModalFrame title="批量管理设备" {close} {canClose} {returnFocusTarget}>
+<ModalFrame title="批量管理设备" compact {close} {canClose} {returnFocusTarget}>
   <BulkOperationLayout {operation} operations={deviceOperations} tabLabel="设备操作"
     onOperationChange={selectOperation} {close} {canClose} fields={deviceFields}>
     {#snippet action()}
     {#if editField === null}
-      <button type="button" class="danger-button" disabled={availableSelected.length === 0}
+      <button type="button" id="bulk-operation-action" class="danger-button" disabled={availableSelected.length === 0}
         on:click={requestDelete}>预览删除</button>
     {:else}
-      <button type="submit" form="bulk-device-edit" class="primary-button" disabled={!canPreviewEdit}>预览修改</button>
+      <button type="submit" form="bulk-device-edit" id="bulk-operation-action" class="primary-button" disabled={!canPreviewEdit}>预览修改</button>
     {/if}
     {/snippet}
   </BulkOperationLayout>
 </ModalFrame>
 
 <style>
+  :global(.bulk-cascade-popover.bulk-device-picker) {
+    width: min(472px, calc(100vw - 96px));
+  }
+
   :global(.bulk-cascade-popover.bulk-device-picker:not(.has-overflow-details)) {
     grid-template-rows: max-content minmax(0, 1fr) max-content;
   }

@@ -1,5 +1,6 @@
 <script lang="ts">
   // 加密备份弹窗，收集备份密码并展示恢复预览和操作状态。
+  import { tick } from "svelte";
   import ModalFrame from "../ModalFrame.svelte";
   import ClearableInput from "../ClearableInput.svelte";
   import type { BackupView } from "../../lib/controllers/backup-controller";
@@ -9,9 +10,32 @@
   export let close: () => void;
   export let submit: (password: string, confirmation?: string) => Promise<void>;
   export let confirmRestore: () => Promise<void>;
+  export let chooseRestoreFile: () => Promise<boolean>;
+  export let returnToPassword: () => void;
+  let passwordInput: HTMLInputElement | null = null;
+  let choosingFile = false;
   let password = "";
   let confirmation = "";
   $: creating = view.mode === "create";
+  async function changeFile() {
+    choosingFile = true;
+    try {
+      if (!await chooseRestoreFile()) return;
+      password = "";
+      await tick();
+      passwordInput?.focus();
+    } finally {
+      choosingFile = false;
+    }
+  }
+
+  async function backFromPreview() {
+    returnToPassword();
+    password = "";
+    await tick();
+    passwordInput?.focus();
+  }
+
   async function send() {
     await submit(password, confirmation);
     if (view.stage !== "password") { password = ""; confirmation = ""; }
@@ -19,15 +43,20 @@
 </script>
 
 <ModalFrame title={creating ? "创建加密备份" : "从加密备份恢复"}
-  {close} canClose={!view.busy}>
+  {close} compact canClose={!view.busy}>
   <div class="backup-body" aria-busy={view.busy}>
     {#if view.stage === "password"}
-      {#if !creating}<p class="backup-file">已选择：{view.fileName}</p>{/if}
+      {#if !creating}
+        <div class="backup-file-selection">
+          <p class="backup-file">已选择：{view.fileName}</p>
+          <button class="secondary-button" type="button" disabled={view.busy} on:click={changeFile}>重新选择文件</button>
+        </div>
+      {/if}
       <form id="encrypted-backup-form" on:submit|preventDefault={send}>
         <label class="backup-field">
           <span>备份密码</span>
           {#if creating}<small id="backup-password-policy">8–256 个字符，独立于主密码。遗忘后无法找回。</small>{/if}
-          <ClearableInput bind:value={password} type="password" {revealResetToken} disabled={view.busy}
+          <ClearableInput bind:value={password} bind:inputRef={passwordInput} modalAutofocus={true} type="password" {revealResetToken} disabled={view.busy}
             autocomplete={creating ? "new-password" : "current-password"} ariaLabel="备份密码" ariaDescribedBy={creating ? "backup-password-policy" : undefined} />
         </label>
         {#if creating}
@@ -50,7 +79,7 @@
       <p class="backup-result" role="status">{view.message}</p>
       {#if creating}<p class="backup-file">{view.fileName}</p>{/if}
     {/if}
-    {#if view.busy}<p class="backup-hint" role="status">正在{view.stage === "review" ? "恢复数据" : creating ? "生成并保存备份" : "读取并验证备份"}…</p>{/if}
+    {#if view.busy}<p class="backup-hint" role="status">正在{choosingFile ? "选择备份文件" : view.stage === "review" ? "恢复数据" : creating ? "生成并保存备份" : "读取并验证备份"}…</p>{/if}
     {#if view.error}<p class="backup-error" role="alert">{view.error}</p>{/if}
   </div>
   <footer class="modal-actions">
@@ -58,6 +87,7 @@
     {#if view.stage === "password"}
       <button class="primary-button" type="submit" form="encrypted-backup-form" disabled={view.busy || !password || (creating && !confirmation)}>{creating ? "选择位置并创建" : "解密并预览"}</button>
     {:else if view.stage === "review"}
+      <button class="secondary-button" type="button" disabled={view.busy} on:click={backFromPreview}>返回上一步</button>
       <button class="danger-button" type="button" disabled={view.busy} on:click={confirmRestore}>确认替换并恢复</button>
     {/if}
   </footer>
@@ -70,6 +100,7 @@
   .backup-field small { color: var(--text-secondary); font-weight: 400; }
   .backup-field :global(input) { width: 100%; min-height: 42px; border: 1px solid var(--field-border); border-radius: var(--radius-control); padding: 0 11px; color: var(--app-text); background: var(--field); }
   .backup-field :global(input:focus-visible) { outline: 2px solid var(--accent-focus); outline-offset: 2px; }
+  .backup-file-selection { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
   .backup-hint, .backup-result, .backup-file { margin: 0; color: var(--text-secondary); font-size: var(--font-size-13); line-height: 1.6; overflow-wrap: anywhere; }
   .backup-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; }
   .backup-summary div { display: grid; gap: 8px; }

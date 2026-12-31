@@ -116,7 +116,7 @@ export function createRecoveryFileController(port: RecoveryFilePort, io: Recover
   async function chooseRecoveryFile() {
     if (busy || port.read().recoveryFileBusy) return;
     busy = true;
-    port.write({ recoveryError: "" });
+    port.write({ recoveryFileBusy: true, recoveryError: "" });
     try {
       let file: { content: string; name: string } | null;
       if (io.isTauri()) {
@@ -142,6 +142,7 @@ export function createRecoveryFileController(port: RecoveryFilePort, io: Recover
       });
     } finally {
       busy = false;
+      port.write({ recoveryFileBusy: false });
     }
   }
 

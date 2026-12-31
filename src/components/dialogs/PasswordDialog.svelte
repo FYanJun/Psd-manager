@@ -1,6 +1,6 @@
 <script lang="ts">
   // 设备账号改密表单，展示选定目标并收集新密码和更新原因。
-  import IconWand from "@tabler/icons-svelte/icons/wand";
+  import AppIcon from "../AppIcon.svelte";
   import ClearableInput from "../ClearableInput.svelte";
   import { getDefaultDeviceTypeIconText } from "../../lib/device-type-initial";
   import { formatAccountTag } from "../../lib/vault";
@@ -42,9 +42,9 @@
     <span>更新原因</span>
     <ClearableInput bind:value={passwordForm.reason} maxlength={INPUT_LIMITS.passwordReason} transformValue={sanitizeSingleLineTextInput} />
   </label>
-  <button type="button" class="secondary-button wide-field random-password-button" on:click={() => openGeneratorPanel("current-account")}><IconWand size={18} aria-hidden="true" /><span>使用随机密码</span></button>
+  <button type="button" class="secondary-button wide-field random-password-button" on:click={() => openGeneratorPanel("current-account")}><AppIcon name="wand" size={18} /><span>使用随机密码</span></button>
 </div>
 <footer class="modal-actions">
   <button class="secondary-button" on:click={() => closeOverlays()}>取消</button>
-  <button class="primary-button" disabled={!passwordForm.password || targets.length === 0} on:click={() => savePasswordUpdate()}>保存修改</button>
+  <button class="primary-button" disabled={!passwordForm.password || targets.length === 0} on:click={() => savePasswordUpdate()}>预览改密</button>
 </footer>
